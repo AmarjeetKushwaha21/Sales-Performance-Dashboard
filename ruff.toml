@@ -1,0 +1,9 @@
+# Repository-wide Ruff configuration (shared locally and in GitHub Actions CI)
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+"notebooks/*.ipynb" = ["E402"]

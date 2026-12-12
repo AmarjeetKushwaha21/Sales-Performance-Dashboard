@@ -1,0 +1,21 @@
+# Core data & config
+pandas>=2.2.0
+numpy>=1.26.0
+pyyaml>=6.0.1
+python-dotenv>=1.0.1
+
+# Oracle connectivity (thin mode - no Instant Client required)
+oracledb>=2.2.0
+SQLAlchemy>=2.0.0
+
+# Reporting & notebooks
+matplotlib>=3.8.0
+jupyter>=1.0.0
+openpyxl>=3.1.2
+
+# Testing & linting
+pytest>=8.0.0
+ruff>=0.4.0
+
+# Optional profiling package (install separately if desired)
+# ydata-profiling>=4.7.0

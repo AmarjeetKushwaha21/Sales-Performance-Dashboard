@@ -1,0 +1,55 @@
+# Raw CSV column -> canonical standard column mapping
+# Verified against real raw CSV headers when `python -m src.pipeline --stage profile` runs.
+# Never hardcode dataset column names in Python; adapt here via raw_to_canonical.
+
+raw_to_canonical:
+  # Online Retail (data.csv) style headers
+  InvoiceNo: "order_id"
+  StockCode: "product_id"
+  Description: "product_name"
+  Quantity: "quantity"
+  InvoiceDate: "order_date"
+  UnitPrice: "unit_price"
+  CustomerID: "customer_id"
+  Country: "country"
+
+  # Superstore / generic retail CSV fallback headers (ignored if not present in raw CSV)
+  "Order ID": "order_id"
+  "Order Date": "order_date"
+  "Product ID": "product_id"
+  "Product Name": "product_name"
+  "Category": "category"
+  "Sub-Category": "sub_category"
+  "Customer ID": "customer_id"
+  "Customer Name": "customer_name"
+  "Segment": "segment"
+  "Region": "region"
+  "State": "state"
+  "City": "city"
+  "Postal Code": "postal_code"
+  "Sales": "sales_amount"
+  "Discount": "discount"
+  "Profit": "profit"
+
+# Derived column rules when source lacks a direct column
+derived_defaults:
+  # If `region` is missing after renaming, copy from `country` (e.g., Online Retail has Country only)
+  region_fallback_column: "country"
+  # If `sales_amount` is missing, compute `quantity * unit_price * (1 - discount)`
+  compute_sales_if_missing: true
+  default_category: "General Retail"
+  default_sub_category: "Unspecified"
+  default_segment: "Unknown"
+
+# Optional columns (nullable or absent depending on source dataset)
+optional_columns:
+  - "order_line_no"
+  - "category"
+  - "sub_category"
+  - "customer_name"
+  - "segment"
+  - "state"
+  - "city"
+  - "postal_code"
+  - "discount"
+  - "profit"

@@ -1,0 +1,195 @@
+# Central pipeline configuration (relative paths only; no secrets)
+project:
+  name: "sales-performance-dashboard"
+  version: "0.1.0"
+
+paths:
+  raw_dir: "data/raw"
+  raw_file: "data/raw/data.csv"
+  interim_dir: "data/interim"
+  processed_file: "data/processed/sales_clean.csv"
+  quarantine_file: "data/quarantine/rejects.csv"
+  sample_dir: "data/sample"
+  sample_file: "data/sample/sales_sample_1000.csv"
+  reports_dir: "reports"
+  figures_dir: "reports/figures"
+  sql_outputs_dir: "reports/sql_outputs"
+  profiling_json_file: "reports/profiling_raw.json"
+  profiling_md_file: "reports/profiling_raw.md"
+  baseline_file: "reports/baseline.json"
+  cleaning_summary_file: "reports/cleaning_summary.json"
+  dq_report_file: "reports/data_quality_report.md"
+  powerbi_values_file: "reports/powerbi_values.json"
+
+ingestion:
+  encoding: "ISO-8859-1"
+  fallback_encodings:
+    - "utf-8"
+    - "ISO-8859-1"
+    - "cp1252"
+  sample_rows: 1000
+
+profiling:
+  raw_business_key_candidates:
+    - "InvoiceNo"
+    - "StockCode"
+    - "order_id"
+    - "order_line_no"
+  categorical_candidates:
+    - "Country"
+    - "Region"
+    - "Category"
+    - "Sub-Category"
+    - "Segment"
+  raw_sales_column_candidates:
+    - "Sales"
+    - "sales_amount"
+    - "Revenue"
+    - "Amount"
+  raw_quantity_column_candidates:
+    - "Quantity"
+    - "quantity"
+    - "Qty"
+  raw_unit_price_column_candidates:
+    - "UnitPrice"
+    - "unit_price"
+    - "Price"
+  raw_date_column_candidates:
+    - "InvoiceDate"
+    - "Order Date"
+    - "order_date"
+    - "Date"
+
+cleaning:
+  # Date parsing rules (checked in order; dayfirst=false confirmed by Phase 2 profiling)
+  date_formats:
+    - "%m/%d/%Y %H:%M"
+    - "%d/%m/%Y %H:%M"
+    - "%Y-%m-%d %H:%M:%S"
+    - "%Y-%m-%d"
+    - "%m/%d/%Y"
+    - "%d/%m/%Y"
+    - "%Y/%m/%d"
+    - "%m-%d-%Y"
+    - "%d-%m-%Y"
+  dayfirst: false
+  min_valid_date: "2010-01-01"
+  allow_future_dates: false
+
+  # Critical fields: if null/empty after trimming, quarantine with NULL_CRITICAL
+  critical_columns:
+    - "order_id"
+    - "order_date"
+    - "product_id"
+    - "region"
+    - "sales_amount"
+    - "quantity"
+
+  # Non-critical imputations (documented & logged)
+  imputations:
+    product_name: "Unknown Product"
+    customer_id: "UNKNOWN"
+    segment: "Unknown"
+    category: "General Retail"
+    sub_category: "Unspecified"
+    discount: 0.0
+    country: "Unknown"
+
+  # Business key for conflicting duplicate detection (order_line_no absent in raw data.csv;
+  # exact duplicates are still quarantined via DUP_EXACT)
+  business_key:
+    - "order_id"
+    - "order_line_no"
+
+  # Negative / invalid numeric policies: "flag_as_return" or "reject"
+  negative_amount_policy: "flag_as_return"
+  reject_non_positive_unit_price: true
+  return_indicator_regex: "^(?:C\\d+|RET)"
+  recompute_sales_tolerance: 0.01
+
+  # Outlier detection (flag only, never auto-reject)
+  outlier_detection:
+    enabled: true
+    method: "iqr"
+    iqr_multiplier: 1.5
+
+  # Canonical region normalization map (lowercase raw -> canonical macro-region)
+  region_normalization:
+    canonical_regions:
+      - "United Kingdom"
+      - "Europe"
+      - "Asia-Pacific"
+      - "Middle East & Africa"
+      - "Americas"
+      - "North"
+      - "South"
+      - "East"
+      - "West"
+      - "Central"
+    aliases:
+      "n": "North"
+      "north": "North"
+      "s": "South"
+      "south": "South"
+      "e": "East"
+      "east": "East"
+      "w": "West"
+      "west": "West"
+      "c": "Central"
+      "central": "Central"
+      "uk": "United Kingdom"
+      "united kingdom": "United Kingdom"
+      "channel islands": "United Kingdom"
+      "germany": "Europe"
+      "france": "Europe"
+      "eire": "Europe"
+      "ireland": "Europe"
+      "spain": "Europe"
+      "netherlands": "Europe"
+      "belgium": "Europe"
+      "switzerland": "Europe"
+      "portugal": "Europe"
+      "norway": "Europe"
+      "italy": "Europe"
+      "finland": "Europe"
+      "cyprus": "Europe"
+      "sweden": "Europe"
+      "austria": "Europe"
+      "denmark": "Europe"
+      "poland": "Europe"
+      "malta": "Europe"
+      "european community": "Europe"
+      "lithuania": "Europe"
+      "czech republic": "Europe"
+      "greece": "Europe"
+      "iceland": "Europe"
+      "europe": "Europe"
+      "australia": "Asia-Pacific"
+      "japan": "Asia-Pacific"
+      "singapore": "Asia-Pacific"
+      "hong kong": "Asia-Pacific"
+      "asia-pacific": "Asia-Pacific"
+      "united arab emirates": "Middle East & Africa"
+      "israel": "Middle East & Africa"
+      "lebanon": "Middle East & Africa"
+      "bahrain": "Middle East & Africa"
+      "saudi arabia": "Middle East & Africa"
+      "rsa": "Middle East & Africa"
+      "south africa": "Middle East & Africa"
+      "middle east & africa": "Middle East & Africa"
+      "usa": "Americas"
+      "united states": "Americas"
+      "canada": "Americas"
+      "brazil": "Americas"
+      "americas": "Americas"
+    unknown_fallback: "Unknown"
+
+oracle:
+  schema_user: "SALES_DW"
+  batch_size: 5000
+  truncate_staging_before_load: true
+
+reconciliation:
+  # Tolerance as a fraction (0.001 = 0.1%)
+  sales_tolerance_pct: 0.001
+  decimal_precision: 2
