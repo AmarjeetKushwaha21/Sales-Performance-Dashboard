@@ -1,0 +1,11 @@
+year,region,total_orders,units_sold,total_sales,regional_year_rank,year_region_share_pct
+2010,United Kingdom,1746,297996,674979.39,1,90.39
+2010,Europe,130,39478,63123.25,2,8.45
+2010,Asia-Pacific,7,4537,8642.67,3,1.16
+2010,Middle East & Africa,2,-2,-21.7,4,0.0
+2011,United Kingdom,19678,4097339,7534349.3,1,83.7
+2011,Europe,2073,729699,1259838.26,2,14.0
+2011,Asia-Pacific,115,113959,182736.35,3,2.03
+2011,Middle East & Africa,18,6406,13201.71,4,0.15
+2011,Americas,14,4153,6540.9,5,0.07
+2011,Unknown,13,3295,4740.94,6,0.05

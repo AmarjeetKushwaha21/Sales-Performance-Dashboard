@@ -1,0 +1,7 @@
+region,line_count,total_orders,units_sold,total_sales,avg_order_value,total_profit,profit_margin_pct,region_share_pct,region_rank
+United Kingdom,488563,21424,4395335,8209328.69,383.18,,,84.2144,1
+Europe,42031,2203,769177,1322961.51,600.53,,,13.5714,2
+Asia-Pacific,2126,122,118496,191379.02,1568.68,,,1.9632,3
+Middle East & Africa,493,20,6404,13180.01,659.0,,,0.1352,4
+Americas,474,14,4153,6540.9,467.21,,,0.0671,5
+Unknown,442,13,3295,4740.94,364.69,,,0.0486,6

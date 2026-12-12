@@ -1,0 +1,2 @@
+total_lines,total_sales,total_orders,units_sold,avg_order_value,unique_customers,return_lines,return_rate_pct,return_sales_amount,total_profit,profit_margin_pct,min_order_date,max_order_date
+534129,9748131.07,23796,5296860,409.65,4371,9251,1.732,-893979.73,,,2010-12-01,2011-12-09

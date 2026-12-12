@@ -1,0 +1,46 @@
+region,country,total_orders,units_sold,total_sales
+Americas,,14,4153,6540.9
+Americas,Canada,6,2763,3666.38
+Americas,USA,7,1034,1730.92
+Americas,Brazil,1,356,1143.6
+Asia-Pacific,,122,118496,191379.02
+Asia-Pacific,Australia,69,83335,137009.77
+Asia-Pacific,Japan,28,25218,35340.62
+Asia-Pacific,Hong Kong,15,4709,9908.24
+Asia-Pacific,Singapore,10,5234,9120.39
+Europe,,2203,769177,1322961.51
+Europe,Netherlands,100,199552,284661.54
+Europe,EIRE,360,142221,262993.38
+Europe,Germany,603,117339,221509.47
+Europe,France,461,110437,197317.11
+Europe,Switzerland,74,30312,56363.05
+Europe,Spain,105,26806,54756.03
+Europe,Belgium,119,23152,40910.96
+Europe,Sweden,46,35632,36585.41
+Europe,Norway,40,19245,35163.46
+Europe,Portugal,71,16153,29302.97
+Europe,Finland,48,10666,22326.74
+Europe,Denmark,21,8188,18768.14
+Europe,Italy,55,7999,16890.51
+Europe,Cyprus,20,6296,12858.76
+Europe,Austria,19,4827,10154.32
+Europe,Poland,24,3653,7213.14
+Europe,Greece,6,1556,4710.52
+Europe,Iceland,7,2458,4310.0
+Europe,Malta,10,944,2505.47
+Europe,Lithuania,4,652,1661.06
+Europe,European Community,5,497,1291.75
+Europe,Czech Republic,5,592,707.72
+Middle East & Africa,,20,6404,13180.01
+Middle East & Africa,Israel,9,4350,7901.97
+Middle East & Africa,United Arab Emirates,3,982,1902.28
+Middle East & Africa,Lebanon,1,386,1693.88
+Middle East & Africa,RSA,1,351,1002.31
+Middle East & Africa,Bahrain,4,260,548.4
+Middle East & Africa,Saudi Arabia,2,75,131.17
+United Kingdom,,21424,4395335,8209328.69
+United Kingdom,United Kingdom,21391,4385862,8189252.3
+United Kingdom,Channel Islands,33,9473,20076.39
+Unknown,,13,3295,4740.94
+Unknown,Unspecified,13,3295,4740.94
+,,23796,5296860,9748131.07
