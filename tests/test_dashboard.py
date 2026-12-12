@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import datetime as dt
+import io
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
+import requests
 
 from dashboard.calculations import (
     compute_country_performance,
@@ -40,6 +44,7 @@ from dashboard.data_loader import (
     normalize_sales_schema,
 )
 from dashboard.pages.product_analysis import _make_volume_vs_revenue_scatter
+from src.optimize_dataset import export_clean_parquet, optimize_sales_dataframe, validate_csv_vs_parquet
 from src.utils import get_project_root
 
 
@@ -185,38 +190,151 @@ def test_normalize_schema_supports_oracle_and_missing_values() -> None:
     assert int(normalized.loc[0, "is_return_flag"]) == 0
 
 
-def test_data_loader_oracle_fallback_and_missing_source_error(tmp_path: Path) -> None:
-    # Missing CSV and no Oracle creds -> explicit DataSourceError
+def test_oracle_first_fallback_sanitizes_secrets(tmp_path: Path) -> None:
     config_dir = tmp_path / "config"
     config_dir.mkdir(parents=True)
     (config_dir / "config.yaml").write_text(
-        "paths:\n  processed_file: data/processed/missing.csv\n",
+        "paths:\n"
+        "  processed_file: data/processed/sales_clean.csv\n"
+        "  processed_parquet_file: data/processed/sales_clean.parquet\n",
         encoding="utf-8",
     )
-    with patch("dashboard.data_loader._oracle_credentials_configured", return_value=False):
-        with pytest.raises(DataSourceError):
-            load_sales_dataset.__wrapped__(root_str=str(tmp_path), prefer_oracle=True)
-
-    # Valid CSV fallback when Oracle raises connection error -> sanitized metadata without secrets
     csv_path = tmp_path / "data" / "processed" / "sales_clean.csv"
     csv_path.parent.mkdir(parents=True)
     _sample_sales_df().to_csv(csv_path, index=False)
-    (config_dir / "config.yaml").write_text(
-        "paths:\n  processed_file: data/processed/sales_clean.csv\n",
-        encoding="utf-8",
-    )
+
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=True),
+        patch("dashboard.data_loader._load_sales_from_oracle", return_value=_sample_sales_df()),
+    ):
+        df_ora, meta_ora = load_sales_dataset.__wrapped__(root_str=str(tmp_path), prefer_oracle=True)
+        assert meta_ora.is_oracle
+        assert meta_ora.detail_source == "VW_SALES_DETAIL"
+        assert len(df_ora) == 5
+
     with (
         patch("dashboard.data_loader._oracle_credentials_configured", return_value=True),
         patch(
             "dashboard.data_loader._load_sales_from_oracle",
             side_effect=ConnectionError("secret-password-must-not-leak"),
         ),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value=None),
     ):
-        df, meta = load_sales_dataset.__wrapped__(root_str=str(tmp_path), prefer_oracle=True)
-        assert len(df) == 5
-        assert not meta.is_oracle
-        assert meta.fallback_reason is not None
-        assert "secret-password-must-not-leak" not in meta.fallback_reason
+        df_fb, meta_fb = load_sales_dataset.__wrapped__(root_str=str(tmp_path), prefer_oracle=True)
+        assert not meta_fb.is_oracle
+        assert meta_fb.fallback_reason is not None
+        assert "secret-password-must-not-leak" not in meta_fb.fallback_reason
+        assert len(df_fb) == 5
+
+
+def test_data_loader_priority_remote_parquet_local_parquet_and_csv(tmp_path: Path) -> None:
+    config_dir = tmp_path / "config"
+    config_dir.mkdir(parents=True)
+    (config_dir / "config.yaml").write_text(
+        "paths:\n"
+        "  processed_file: data/processed/sales_clean.csv\n"
+        "  processed_parquet_file: data/processed/sales_clean.parquet\n",
+        encoding="utf-8",
+    )
+
+    sample = _sample_sales_df()
+    # Add columns needed by optimize_sales_dataframe
+    opt_input = sample.copy()
+    opt_input["source_row_id"] = range(1, len(opt_input) + 1)
+    opt_input["discount"] = 0.0
+    opt_input["is_outlier_flag"] = 0
+    opt_input["customer_name"] = pd.NA
+    opt_input["state"] = pd.NA
+    opt_input["city"] = pd.NA
+    opt_input["postal_code"] = pd.NA
+    opt_input["profit"] = pd.NA
+    opt_input["order_id"] = ["00536365", "536366", "C536367", "536368", "536369"]  # leading zero check
+
+    csv_path = tmp_path / "data" / "processed" / "sales_clean.csv"
+    pq_path = tmp_path / "data" / "processed" / "sales_clean.parquet"
+    csv_path.parent.mkdir(parents=True)
+    opt_input.to_csv(csv_path, index=False)
+
+    # Export & validate Parquet preservation (leading zero order_id, dtypes, nulls, metrics)
+    stats = export_clean_parquet(csv_path, pq_path)
+    assert stats["csv_rows"] == stats["parquet_rows"] == 5
+    reconciled = validate_csv_vs_parquet(csv_path, pq_path)
+    assert reconciled["reconciliation_status"] == "PASS"
+
+    # Priority 3: Local Parquet preferred over CSV when Oracle/Remote unconfigured
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value=None),
+    ):
+        df_pq, meta_pq = load_sales_dataset.__wrapped__(root_str=str(tmp_path))
+        assert "Local Parquet" in meta_pq.source_mode
+        assert df_pq["order_id"].iloc[0] == "00536365"
+
+    # Priority 4: Local CSV fallback when prefer_parquet=False or Parquet missing/corrupt
+    pq_path.write_bytes(b"NOT_A_VALID_PARQUET_FILE")
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value=None),
+    ):
+        df_csv, meta_csv = load_sales_dataset.__wrapped__(root_str=str(tmp_path))
+        assert "Local CSV" in meta_csv.source_mode
+        assert meta_csv.fallback_reason is not None
+
+    # Priority 2: Valid Remote Parquet overrides Local Parquet & strips query tokens from UI metadata
+    buf = io.BytesIO()
+    pq.write_table(pa.Table.from_pandas(optimize_sales_dataframe(opt_input), preserve_index=False), buf, compression="snappy")
+    mock_resp = MagicMock()
+    mock_resp.content = buf.getvalue()
+    mock_resp.raise_for_status.return_value = None
+
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value="https://example.com/sales_clean.parquet?token=SUPERSECRET"),
+        patch("dashboard.data_loader.requests.get", return_value=mock_resp),
+    ):
+        df_rem, meta_rem = load_sales_dataset.__wrapped__(root_str=str(tmp_path))
+        assert "Remote Parquet" in meta_rem.source_mode
+        assert meta_rem.detail_source == "example.com/sales_clean.parquet"
+        assert "SUPERSECRET" not in meta_rem.detail_source
+        assert len(df_rem) == 5
+
+    # Remote network timeout / HTTP 404 / invalid Parquet bytes -> graceful CSV fallback without leaking secret URL
+    pq_path.unlink(missing_ok=True)
+    for exc in (
+        requests.Timeout("https://example.com/sales_clean.parquet?token=SUPERSECRET"),
+        requests.HTTPError("404 Not Found for https://example.com/?token=SUPERSECRET"),
+    ):
+        with (
+            patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+            patch("dashboard.data_loader.get_remote_parquet_url", return_value="https://example.com/sales_clean.parquet?token=SUPERSECRET"),
+            patch("dashboard.data_loader.requests.get", side_effect=exc),
+        ):
+            df_fb, meta_fb = load_sales_dataset.__wrapped__(root_str=str(tmp_path))
+            assert "Local CSV" in meta_fb.source_mode
+            assert "SUPERSECRET" not in (meta_fb.fallback_reason or "")
+            assert len(df_fb) == 5
+
+    # Invalid remote Parquet magic bytes -> handled safely
+    bad_resp = MagicMock()
+    bad_resp.content = b"<html>404</html>"
+    bad_resp.raise_for_status.return_value = None
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value="https://example.com/bad.parquet?token=SECRET"),
+        patch("dashboard.data_loader.requests.get", return_value=bad_resp),
+    ):
+        df_bad_fb, meta_bad_fb = load_sales_dataset.__wrapped__(root_str=str(tmp_path))
+        assert "Local CSV" in meta_bad_fb.source_mode
+        assert "SECRET" not in (meta_bad_fb.fallback_reason or "")
+
+    # Missing all local files + failed remote -> sanitized DataSourceError
+    csv_path.unlink()
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value=None),
+    ):
+        with pytest.raises(DataSourceError):
+            load_sales_dataset.__wrapped__(root_str=str(tmp_path))
 
 
 def test_kpi_filtering_and_empty_dataset_handling() -> None:
@@ -325,6 +443,42 @@ def test_streamlit_no_duplicate_nav_configuration() -> None:
     assert '[data-testid="stSidebarNav"]' in css_text
 
 
+def test_cloud_local_parquet_only_mode_without_csv_or_rejects(tmp_path: Path) -> None:
+    """Simulate Streamlit Community Cloud: only config + sales_clean.parquet + reports exist."""
+    config_dir = tmp_path / "config"
+    config_dir.mkdir(parents=True)
+    (config_dir / "config.yaml").write_text(
+        "paths:\n"
+        "  processed_file: data/processed/sales_clean.csv\n"
+        "  processed_parquet_file: data/processed/sales_clean.parquet\n"
+        "  quarantine_file: data/quarantine/rejects.csv\n",
+        encoding="utf-8",
+    )
+    pq_path = tmp_path / "data" / "processed" / "sales_clean.parquet"
+    pq_path.parent.mkdir(parents=True)
+    opt_input = _sample_sales_df().copy()
+    opt_input["source_row_id"] = range(1, len(opt_input) + 1)
+    opt_input["discount"] = 0.0
+    opt_input["is_outlier_flag"] = 0
+    opt_input["customer_name"] = pd.NA
+    opt_input["state"] = pd.NA
+    opt_input["city"] = pd.NA
+    opt_input["postal_code"] = pd.NA
+    opt_input["profit"] = pd.NA
+    pq.write_table(pa.Table.from_pandas(optimize_sales_dataframe(opt_input), preserve_index=False), pq_path, compression="snappy")
+
+    with (
+        patch("dashboard.data_loader._oracle_credentials_configured", return_value=False),
+        patch("dashboard.data_loader.get_remote_parquet_url", return_value=None),
+    ):
+        df, meta = load_sales_dataset.__wrapped__(root_str=str(tmp_path), prefer_oracle=True)
+        assert not meta.is_oracle
+        assert meta.detail_source == "data/processed/sales_clean.parquet"
+        assert len(df) == 5
+        quality = load_quality_artifacts.__wrapped__(root_str=str(tmp_path))
+        assert quality["rejects_df"].empty
+
+
 def test_reconciliation_report_parser_and_sql_snapshots_exist() -> None:
     quality = load_quality_artifacts()
     summary = parse_reconciliation_status(quality["reconciliation_md"])
@@ -334,14 +488,17 @@ def test_reconciliation_report_parser_and_sql_snapshots_exist() -> None:
 
 
 def test_dashboard_reconciles_with_verified_sql_outputs() -> None:
-    """Compare dynamic dashboard calculations on sales_clean.csv against Phase 7 Oracle SQL CSVs."""
+    """Compare dynamic dashboard calculations on Parquet & CSV against Phase 7 Oracle SQL CSVs."""
     root = get_project_root()
-    clean_path = root / "data" / "processed" / "sales_clean.csv"
-    if not clean_path.exists():
+    clean_csv = root / "data" / "processed" / "sales_clean.csv"
+    clean_pq = root / "data" / "processed" / "sales_clean.parquet"
+    if not clean_csv.exists():
         pytest.skip("data/processed/sales_clean.csv not generated in clean-clone/CI environment")
 
-    df, meta = load_sales_dataset(root_str=str(root), prefer_oracle=False)
-    assert meta.detail_source == "data/processed/sales_clean.csv"
+    # Verify both Local Parquet (if built) and Local CSV reconcile 1:1
+    modes_to_check = [(False, "data/processed/sales_clean.csv")]
+    if clean_pq.exists():
+        modes_to_check.insert(0, (True, "data/processed/sales_clean.parquet"))
 
     snapshots = load_sql_snapshots(root_str=str(root))
     sql_kpi = snapshots["kpi_summary"].iloc[0]
@@ -350,28 +507,41 @@ def test_dashboard_reconciles_with_verified_sql_outputs() -> None:
     sql_top_sales = snapshots["top_10_products_by_sales"]
     sql_top_units = snapshots["top_10_products_by_units"]
 
-    # 1. Core KPI parity
-    kpis = compute_kpis(df)
-    assert kpis["row_count"] == int(sql_kpi["total_lines"]) == 534129
-    assert kpis["total_sales"] == pytest.approx(float(sql_kpi["total_sales"]), abs=0.01)
-    assert kpis["total_orders"] == int(sql_kpi["total_orders"]) == 23796
-    assert kpis["units_sold"] == int(sql_kpi["units_sold"]) == 5296860
-    assert kpis["unique_customers"] == int(sql_kpi["unique_customers"]) == 4371
-    assert kpis["return_lines"] == int(sql_kpi["return_lines"]) == 9251
+    for prefer_pq, expected_source in modes_to_check:
+        df, meta = load_sales_dataset.__wrapped__(
+            root_str=str(root),
+            prefer_oracle=False,
+            prefer_remote=False,
+            prefer_parquet=prefer_pq,
+        )
+        assert meta.detail_source == expected_source
 
-    # 2. Monthly sales parity
-    monthly = compute_monthly_trend(df)
-    assert list(monthly["year_month"]) == list(sql_monthly["year_month"])
-    for got, exp in zip(monthly["total_sales"], sql_monthly["total_sales"]):
-        assert got == pytest.approx(float(exp), abs=0.05)
+        # 1. Core KPI parity
+        kpis = compute_kpis(df)
+        assert kpis["row_count"] == int(sql_kpi["total_lines"]) == 534129
+        assert kpis["total_sales"] == pytest.approx(float(sql_kpi["total_sales"]), abs=0.01)
+        assert kpis["total_orders"] == int(sql_kpi["total_orders"]) == 23796
+        assert kpis["units_sold"] == int(sql_kpi["units_sold"]) == 5296860
+        assert kpis["unique_customers"] == int(sql_kpi["unique_customers"]) == 4371
+        assert kpis["return_lines"] == int(sql_kpi["return_lines"]) == 9251
 
-    # 3. Region-wise sales parity
-    region = compute_regional_performance(df)
-    assert list(region["region"]) == list(sql_region["region"])
-    for got, exp in zip(region["total_sales"], sql_region["total_sales"]):
-        assert got == pytest.approx(float(exp), abs=0.05)
+        # 2. Monthly sales parity (including filtered category observed=True check)
+        monthly = compute_monthly_trend(df)
+        assert list(monthly["year_month"]) == list(sql_monthly["year_month"])
+        for got, exp in zip(monthly["total_sales"], sql_monthly["total_sales"]):
+            assert got == pytest.approx(float(exp), abs=0.05)
 
-    # 4. Top 10 products parity (sales & units)
-    prods = compute_product_rankings(df, top_n=10)
-    assert list(prods["by_sales"]["product_id"]) == list(sql_top_sales["product_id"].astype(str))
-    assert list(prods["by_units"]["product_id"]) == list(sql_top_units["product_id"].astype(str))
+        filtered_eu = filter_sales_data(df, regions=["Europe"])
+        reg_eu = compute_regional_performance(filtered_eu)
+        assert list(reg_eu["region"]) == ["Europe"]
+
+        # 3. Region-wise sales parity
+        region = compute_regional_performance(df)
+        assert list(region["region"]) == list(sql_region["region"])
+        for got, exp in zip(region["total_sales"], sql_region["total_sales"]):
+            assert got == pytest.approx(float(exp), abs=0.05)
+
+        # 4. Top 10 products parity (sales & units)
+        prods = compute_product_rankings(df, top_n=10)
+        assert list(prods["by_sales"]["product_id"]) == list(sql_top_sales["product_id"].astype(str))
+        assert list(prods["by_units"]["product_id"]) == list(sql_top_units["product_id"].astype(str))

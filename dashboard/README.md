@@ -47,11 +47,14 @@ dashboard/
 
 ---
 
-## 3. Data Sources & Parity
+## 3. Data Sources & Cloud Deployment
 
-- **Primary Source (when Docker Oracle + `.env` are available)**: Queries `VW_SALES_DETAIL` in `SALES_DW` via [`src/oracle_loader.py`](../src/oracle_loader.py) without exposing credentials in the UI.
-- **Automatic Fallback Source**: Reads `data/processed/sales_clean.csv` (`534,129` rows), `data/quarantine/rejects.csv` (`7,780` rows), `reports/cleaning_summary.json`, `reports/reconciliation_report.md`, and `reports/sql_outputs/*.csv`.
-- **Active Source Indicator**: Displayed in both the page header pill and sidebar (`Oracle Database (SALES_DW)` vs `CSV Fallback (Verified Local Data)`).
+- **4-Tier Priority Order** (`dashboard/data_loader.py`):
+  1. **Oracle Database (`VW_SALES_DETAIL`)**: Live `SALES_DW` query when `.env` credentials are configured and reachable.
+  2. **Remote Parquet (`SALES_PARQUET_URL`)**: Optional HTTPS Parquet URL configured via environment variable or Streamlit Secrets for Streamlit Community Cloud (`6.97 MB`, cached via `@st.cache_data`, `PAR1` binary validated).
+  3. **Local Parquet (`data/processed/sales_clean.parquet`)**: Optimized Snappy Parquet (`0.227s` load vs `1.300s` CSV; `92.49%` disk reduction). Generate via `.\.venv\Scripts\python.exe -m src.optimize_dataset`.
+  4. **Local CSV Fallback (`data/processed/sales_clean.csv`)**: Verified `534,129`-row CSV fallback.
+- **Active Source Indicator**: Displayed in both the page header pill and sidebar without leaking `.env` passwords or secret query tokens.
 - **Metric Parity**: All calculations follow [`docs/kpi_definitions.md`](../docs/kpi_definitions.md) and omit unsupported metrics (`profit` is `NULL`, `category` is single placeholder `General Retail`, no currency symbol is fabricated).
 
 ---

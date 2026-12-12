@@ -147,7 +147,7 @@ def compute_monthly_trend(df: pd.DataFrame) -> pd.DataFrame:
         order_day=df["order_date"].dt.date
     )
     monthly = (
-        work.groupby(["year", "month", "year_month"], as_index=False)
+        work.groupby(["year", "month", "year_month"], as_index=False, observed=True)
         .agg(
             line_count=("order_id", "count"),
             total_orders=("order_id", "nunique"),
@@ -210,7 +210,7 @@ def compute_regional_performance(df: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame(columns=columns)
 
     reg = (
-        df.groupby("region", as_index=False)
+        df.groupby("region", as_index=False, observed=True)
         .agg(
             line_count=("order_id", "count"),
             total_orders=("order_id", "nunique"),
@@ -244,7 +244,7 @@ def compute_country_performance(df: pd.DataFrame, regions: list[str] | None = No
         return pd.DataFrame(columns=columns)
 
     ctry = (
-        subset.groupby(["region", "country"], as_index=False)
+        subset.groupby(["region", "country"], as_index=False, observed=True)
         .agg(
             total_orders=("order_id", "nunique"),
             units_sold=("quantity", "sum"),

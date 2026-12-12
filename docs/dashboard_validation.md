@@ -1,6 +1,6 @@
 # Dashboard Cross-System Validation Report
 
-**Validation Scope:** Web Dashboard (`dashboard/`) ↔ Oracle SQL Snapshots (`reports/sql_outputs/`) ↔ Clean Dataset (`data/processed/sales_clean.csv`) ↔ Power BI Build Kit (`powerbi/`)  
+**Validation Scope:** Web Dashboard (`dashboard/`) ↔ Local/Remote Parquet (`sales_clean.parquet`) ↔ Clean CSV (`sales_clean.csv`) ↔ Oracle SQL Snapshots (`reports/sql_outputs/`) ↔ Power BI Build Kit (`powerbi/`)  
 **Automated Test Suite:** [`tests/test_dashboard.py`](../tests/test_dashboard.py) + [`tests/test_powerbi_kit.py`](../tests/test_powerbi_kit.py)
 
 ---
@@ -34,11 +34,12 @@
 
 | Test Case | What Was Validated | Result |
 |---|---|---|
-| `test_normalize_schema_supports_oracle_and_missing_values` | Oracle (`full_date`, `month_no`) vs CSV schema alignment + `UNKNOWN` / `Unknown Product` imputation | **PASS** |
-| `test_data_loader_oracle_fallback_and_missing_source_error` | Safe CSV fallback on Oracle failure without credential leakage + explicit `DataSourceError` when both absent | **PASS** |
+| `test_normalize_schema_supports_oracle_and_missing_values` | Oracle (`full_date`, `month_no`) vs CSV/Parquet schema alignment + `UNKNOWN` / `Unknown Product` imputation | **PASS** |
+| `test_oracle_first_fallback_sanitizes_secrets` | Oracle-first connection priority and secret-free sanitized fallback when Oracle fails | **PASS** |
+| `test_data_loader_priority_remote_parquet_local_parquet_and_csv` | Remote Parquet (`SALES_PARQUET_URL`), timeout/HTTP/corrupt-Parquet handling, Local Parquet, Local CSV, leading-zero ID preservation, and missing-all `DataSourceError` | **PASS** |
 | `test_kpi_filtering_and_empty_dataset_handling` | KPI math, date/region/return filters, and zero-row graceful handling across all calculation helpers | **PASS** |
 | `test_charts_and_formatters_work_cleanly` | Neutral formatters and Plotly figures (`line`, `horizontal bar`, `vertical bar`, `donut`, `scatter`) | **PASS** |
 | `test_dashboard_navigation_and_pages_via_apptest` | Streamlit `AppTest` rendering across all 6 pages + filters + `Clear Filters` without exceptions | **PASS** |
 | `test_streamlit_no_duplicate_nav_configuration` | Verifies `.streamlit/config.toml` (`showSidebarNavigation = false`) and CSS hiding duplicate multipage nav | **PASS** |
 | `test_reconciliation_report_parser_and_sql_snapshots_exist` | Parsing `PASS` / `FAIL` / `PENDING` summary counts from `reports/reconciliation_report.md` | **PASS** |
-| `test_dashboard_reconciles_with_verified_sql_outputs` | Full 534,129-row parity against Oracle SQL outputs for KPIs, 13 months, 6 regions, and Top 10 SKUs | **PASS** |
+| `test_dashboard_reconciles_with_verified_sql_outputs` | Full 534,129-row parity across BOTH Local Parquet (`sales_clean.parquet`) and Local CSV (`sales_clean.csv`) vs Oracle SQL outputs | **PASS** |

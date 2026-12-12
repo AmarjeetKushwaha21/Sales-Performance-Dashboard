@@ -24,7 +24,7 @@ htmlcov/
 *.key
 kaggle.json
 
-# Data files (raw/interim/processed/quarantine are generated or large; sample is tracked)
+# Data files (raw/interim/processed/quarantine & Parquet binaries excluded; allow only clean dashboard Parquet)
 data/raw/*
 !data/raw/.gitkeep
 data/interim/*
@@ -33,6 +33,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/quarantine/*
 !data/quarantine/.gitkeep
+*.parquet
+!data/processed/sales_clean.parquet
 
 # Power BI binary workbook (manual local artifact)
 *.pbix

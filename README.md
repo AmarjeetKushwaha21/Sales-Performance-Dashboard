@@ -51,7 +51,7 @@ Full write-up: [`docs/problem_statement.md`](docs/problem_statement.md).
 | **Data Processing** | `pandas`, `numpy`, `pyyaml`, `python-dotenv` | Profiling, rule-based cleaning, `Decimal` bridge math, YAML config |
 | **Data Warehouse** | Oracle Database Free (`gvenzl/oracle-free:23-slim` / 26ai Free in Docker) | Staging (`STG_SALES_RAW`), star schema (`DIM_*`, `FACT_SALES`), views (`VW_*`), audit tables |
 | **DB Driver** | `python-oracledb` (thin mode), `SQLAlchemy` | Bulk `executemany(..., batcherrors=True)` and SQL execution without Instant Client |
-| **Web Dashboard** | `Streamlit` + `Plotly` | Six-page interactive enterprise analytics web app (`dashboard/app.py`) with Oracle-first & CSV fallback loading |
+| **Web Dashboard** | `Streamlit` + `Plotly` + `PyArrow` | Six-page interactive analytics web app (`dashboard/app.py`) with Oracle-first -> Remote/Local Parquet -> CSV loading |
 | **BI & Visualization** | Power BI Desktop (Windows) + DAX + `matplotlib` | Static DQ figures (`reports/figures/`) and 4-page Corporate BI build kit (`powerbi/`) |
 | **Quality & CI** | `pytest`, `ruff`, GitHub Actions | Unit tests (`-m "not integration"`), live Oracle integration tests, automated linting |
 
@@ -107,7 +107,7 @@ hcl_project/
 │   ├── requirements.txt           # Streamlit, Plotly, and dashboard dependencies
 │   ├── app.py                     # Main Streamlit entrypoint, global filters, and 6-page router
 │   ├── config.py                  # Enterprise palette (#F5F7FB, #142D4E, #2878B5, #20A39E), schemas
-│   ├── data_loader.py             # Cached Oracle VW_* loader + validated CSV fallback
+│   ├── data_loader.py             # Cached Oracle -> Remote/Local Parquet -> CSV loader with validation
 │   ├── calculations.py            # Deterministic KPI & trend logic matching docs/kpi_definitions.md
 │   ├── components.py              # Enterprise KPI cards, formatters & Plotly chart builders
 │   ├── assets/style.css           # Custom enterprise light theme styling
@@ -115,7 +115,7 @@ hcl_project/
 ├── data/
 │   ├── raw/                       # Untouched Kaggle CSV (gitignored)
 │   ├── interim/                   # Intermediate artifacts (gitignored)
-│   ├── processed/                 # sales_clean.csv (gitignored)
+│   ├── processed/                 # sales_clean.parquet tracked (6.97 MB); sales_clean.csv gitignored
 │   ├── quarantine/                # rejects.csv (gitignored)
 │   └── sample/sales_sample_1000.csv  # Tracked 1,000-row sample from raw dataset
 ├── docs/
@@ -125,7 +125,8 @@ hcl_project/
 │   ├── erd.md                     # Star schema Mermaid ERD (erd.png optional/manual)
 │   ├── kpi_definitions.md         # Unambiguous formulas, grain, SQL views, DAX names
 │   ├── acceptance_checklist.md    # Final QA checklist across CSV, Oracle, Web Dashboard & optional Power BI
-│   ├── dashboard_validation.md    # Web Dashboard vs Oracle SQL reconciliation verification
+│   ├── dashboard_validation.md    # Web Dashboard vs Oracle SQL & Parquet reconciliation verification
+│   ├── dataset_optimization_report.md  # CSV -> Snappy Parquet optimization & Streamlit Cloud guide
 │   ├── final_project_audit.md     # Complete 15-section end-to-end technical & QA audit report
 │   ├── web_dashboard_guide.md     # User & developer guide for the Streamlit dashboard
 │   ├── phase_log.md               # Phase-by-phase build & verification log
@@ -169,6 +170,7 @@ hcl_project/
 │   └── 99_drop_all.sql            # Idempotent teardown script
 ├── src/
 │   ├── cleaning.py                # 7-step cleaning pipeline + Decimal bridge assertions
+│   ├── optimize_dataset.py        # Lossless dtype optimizer, Snappy Parquet export & validation
 │   ├── data_cleaning.py           # Exploratory initial script (superseded by src/cleaning.py)
 │   ├── oracle_loader.py           # Thin-mode DDL executor & batched loader
 │   ├── pipeline.py                # Unified CLI: python -m src.pipeline --stage <stage>
@@ -251,7 +253,7 @@ pip install -r dashboard/requirements.txt
   4. **Product Analysis**: Top 10 by sales & units, Bottom 10 by net sales, Top 50 volume-vs-revenue scatter, and searchable catalog table.
   5. **Customer Analysis**: Identified (`4,371`, `84.92%`) vs Anonymous (`UNKNOWN`, `15.08%`) split, `NTILE(4)` spend quartiles (`Q1`–`Q4`), and first-order monthly cohorts.
   6. **Data Quality & Insights**: Raw/Clean/Rejects bridge, CSV↔Oracle reconciliation status, returns drag (`-893,979.73`), 5 verified findings, and 5 data-backed recommendations.
-- **Data Architecture & Styling**: `@st.cache_data` Oracle `VW_SALES_DETAIL` connection with sanitized automatic fallback to `data/processed/sales_clean.csv`; enterprise UI theme (`#F5F7FB` canvas, `#142D4E` sidebar, `#2878B5` / `#20A39E` accents). See [`docs/web_dashboard_guide.md`](docs/web_dashboard_guide.md) and [`docs/dashboard_validation.md`](docs/dashboard_validation.md).
+- **Data Architecture & Cloud Readiness**: `@st.cache_data` 4-tier loader (`Oracle VW_SALES_DETAIL` -> `Remote Parquet via SALES_PARQUET_URL` -> `Local Parquet (6.97 MB, 92.49% smaller, 0.227s load)` -> `Local CSV Fallback`); enterprise UI theme (`#F5F7FB` canvas, `#142D4E` sidebar, `#2878B5` / `#20A39E` accents). See [`docs/web_dashboard_guide.md`](docs/web_dashboard_guide.md), [`docs/dataset_optimization_report.md`](docs/dataset_optimization_report.md), and [`docs/dashboard_validation.md`](docs/dashboard_validation.md).
 
 ### 11.2 Optional Power BI Desktop Build Kit (`.pbix` Not Required for Submission)
 
@@ -373,7 +375,10 @@ pip install -r requirements.txt
 # 7. Run cross-system reconciliation (exits non-zero on FAIL)
 .\.venv\Scripts\python.exe -m src.pipeline --stage recon
 
-# 8. Launch the interactive Streamlit + Plotly web dashboard
+# 8. (Optional) Generate Snappy-compressed Parquet (92.49% smaller) & validate parity
+.\.venv\Scripts\python.exe -m src.optimize_dataset
+
+# 9. Launch the interactive Streamlit + Plotly web dashboard
 .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
 ```
 

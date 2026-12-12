@@ -8,6 +8,7 @@ paths:
   raw_file: "data/raw/data.csv"
   interim_dir: "data/interim"
   processed_file: "data/processed/sales_clean.csv"
+  processed_parquet_file: "data/processed/sales_clean.parquet"
   quarantine_file: "data/quarantine/rejects.csv"
   sample_dir: "data/sample"
   sample_file: "data/sample/sales_sample_1000.csv"

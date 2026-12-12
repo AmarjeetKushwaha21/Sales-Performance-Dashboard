@@ -92,6 +92,8 @@ UNKNOWN_CUSTOMER_ID = "UNKNOWN"
 PLACEHOLDER_CATEGORIES = frozenset({"General Retail"})
 PLACEHOLDER_SUBCATEGORIES = frozenset({"Unspecified"})
 PLACEHOLDER_SEGMENTS = frozenset({"Unknown"})
+REMOTE_PARQUET_URL_ENV = "SALES_PARQUET_URL"
+REMOTE_PARQUET_TIMEOUT_SEC = 30
 
 NAV_PAGES: tuple[dict[str, str], ...] = (
     {"id": "overview", "label": "Executive Overview"},
@@ -111,6 +113,9 @@ def get_dashboard_paths(root: Path | None = None) -> dict[str, Path]:
     return {
         "root": base,
         "clean_csv": resolve_path(paths_cfg.get("processed_file", "data/processed/sales_clean.csv"), root=base),
+        "clean_parquet": resolve_path(
+            paths_cfg.get("processed_parquet_file", "data/processed/sales_clean.parquet"), root=base
+        ),
         "rejects_csv": resolve_path(paths_cfg.get("quarantine_file", "data/quarantine/rejects.csv"), root=base),
         "cleaning_summary": resolve_path(
             paths_cfg.get("cleaning_summary_file", "reports/cleaning_summary.json"), root=base

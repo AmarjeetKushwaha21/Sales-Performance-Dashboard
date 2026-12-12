@@ -10,11 +10,11 @@
 1. **Configuration ([`dashboard/config.py`](../dashboard/config.py))**:
    - Reads dataset and report locations dynamically from [`config/config.yaml`](../config/config.yaml) using [`src/utils.py`](../src/utils.py).
    - Enforces canonical column contracts (`SALES_REQUIRED_COLUMNS`, `REJECTS_REQUIRED_COLUMNS`) and enterprise UI tokens (`#F5F7FB` canvas, `#142D4E` sidebar, `#2878B5` primary blue, `#20A39E` secondary teal, `#FFFFFF` cards).
-2. **Cached Data Ingestion ([`dashboard/data_loader.py`](../dashboard/data_loader.py))**:
-   - Uses `@st.cache_data(show_spinner=False, ttl=3600)` so `534,129` rows are loaded and normalized once rather than re-read on widget changes.
-   - Connects to Oracle `VW_SALES_DETAIL` via `get_oracle_connection()` only when `.env` credentials are configured and reachable; otherwise automatically falls back to `data/processed/sales_clean.csv`.
-   - Normalizes Oracle column names (`full_date` -> `order_date`, `month_no` -> `month`) so downstream pages operate identically across Oracle and CSV backends.
-   - Sanitizes connection exceptions so `.env` credentials or raw DSNs never appear in error banners or UI source badges.
+2. **Cached Multi-Tier Data Ingestion ([`dashboard/data_loader.py`](../dashboard/data_loader.py))**:
+   - Uses `@st.cache_data(show_spinner=False, ttl=3600)` so `534,129` rows are loaded and normalized once rather than re-read or re-downloaded on widget changes.
+   - Enforces strict 4-tier priority: (1) Oracle `VW_SALES_DETAIL` when reachable, (2) Remote Parquet (`SALES_PARQUET_URL` via env or Streamlit Secrets with timeout & `PAR1` header validation), (3) Local Snappy Parquet (`data/processed/sales_clean.parquet`, `6.97 MB`, `0.227s` load), and (4) Local CSV fallback (`data/processed/sales_clean.csv`).
+   - Normalizes Oracle column names (`full_date` -> `order_date`, `month_no` -> `month`) and preserves categorical efficiency across Parquet/CSV backends.
+   - Sanitizes all exceptions so `.env` credentials, DSNs, or secret URL query tokens never appear in error banners or UI source badges.
 3. **Deterministic & Zero-Copy Calculations ([`dashboard/calculations.py`](../dashboard/calculations.py))**:
    - Pure `pandas` / `Decimal` functions implementing exact definitions from [`docs/kpi_definitions.md`](kpi_definitions.md) with safe zero-denominator and empty-DataFrame guards.
    - Unfiltered selections return the cached DataFrame without cloning 534,129 rows (`filter_sales_data`), and aggregations slice only required columns.

@@ -158,8 +158,9 @@ def main() -> None:
     except DataSourceError as exc:
         st.error(f"Data source unavailable: {exc}")
         st.info(
-            "Verify that Oracle Docker (`docker compose ps`) is running with `.env` configured, "
-            "or run `python -m src.pipeline --stage clean` to generate `data/processed/sales_clean.csv`."
+            "Verify one of the configured sources: (1) Oracle Docker with `.env`, "
+            "(2) `SALES_PARQUET_URL` in environment or Streamlit Secrets, or "
+            "(3) local `data/processed/sales_clean.parquet` / `data/processed/sales_clean.csv`."
         )
         st.stop()
         return
