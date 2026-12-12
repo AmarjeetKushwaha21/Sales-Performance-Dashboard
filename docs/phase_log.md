@@ -350,3 +350,47 @@ python -m src.oracle_loader --init-user --ddl
 
 ### Ready for Phase 11
 - Reply **"continue"** when you are ready to begin Phase 11 (Documentation, CI and GitHub).
+
+---
+
+## Phase 11 — Documentation, CI & GitHub Readiness
+
+- **Status**: **COMPLETE WITH MANUAL TASKS PENDING** (All automated engineering, CI, security audit, clean-clone verification, and local Git preparation passed; Power BI `.pbix`, screenshots, Power BI recon capture, `LICENSE` name placeholder, and GitHub remote push remain manual user tasks)
+- **Completed Date**: 2026-12-12
+
+### What Was Built & Updated
+1. **Finalized Portfolio [`README.md`](../README.md)**:
+   - Completed all 23 portfolio sections: Overview, Business Problem, Objectives, Technology Stack (accurate Python 3.11+ / local 3.14.6 / CI 3.12 notes), Mermaid Architecture diagram, actual Repository Structure, Kaggle Dataset Info, Cleaning Methodology, Oracle Warehouse, SQL Analytics & 7 `VW_*` Views, Power BI Build Kit (clearly noting `.pbix` is pending manual assembly), Verified KPIs, Business Insights, DQ & Reconciliation, Windows PowerShell Setup, Environment Config, Verified CLI Commands, Testing/Linting, Pending Screenshot Checklist (`docs/images/`), Limitations, Manual Tasks, Future Improvements, and License/Contributing links.
+2. **GitHub Actions CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml))**:
+   - Configured push & pull request triggers on `main` / `master`, `actions/checkout@v4`, `actions/setup-python@v5` (`python-version: "3.12"`, `cache: "pip"`), `pip install -r requirements.txt`, `ruff check .`, and `pytest -m "not integration"` (no Docker/Oracle/secrets required).
+3. **Open-Source & Contribution Files**:
+   - [`LICENSE`](../LICENSE): MIT License (2026, `<YOUR NAME>` placeholder — replace before publishing).
+   - [`CONTRIBUTING.md`](../CONTRIBUTING.md): Setup, branch naming, Conventional Commits, Ruff/Pytest checks, and PR checklist.
+   - [`ruff.toml`](../ruff.toml): Shared lint config (`E4, E7, E9, F`; notebook `E402` ignore) ensuring identical `ruff check .` behavior locally and in CI.
+   - [`.gitignore`](../.gitignore): Updated to exclude `.env`, `.env.*` (keeping `!.env.example`), `.venv/`, `.mypy_cache/`, `data/raw/*`, `data/interim/*`, `data/processed/*`, `data/quarantine/*`, and `*.pbix`.
+
+### Security & Large-File Audit
+- **`.env` & secrets**: `.env` is ignored (`!! .env`) and untracked; `.env.example` has placeholders only; regex secret scan found zero hardcoded credentials across all tracked files; notebooks contain `"outputs": []` with zero embedded secrets or raw data.
+- **Large files**: `data/raw/data.csv` (44.5 MB), `data/processed/sales_clean.csv` (95.0 MB), `data/processed/cleaned_retail.csv` (49.8 MB), and `data/quarantine/rejects.csv` (1.2 MB) are all ignored by `.gitignore`; only the 1,000-row sample (`data/sample/sales_sample_1000.csv`, 83.9 KB), figures, and small SQL CSV snapshots are tracked.
+
+### Local Git Preparation
+- Initialized local Git repository on branch `main` (no remote added, no push performed).
+- Created logical Conventional Commits (`chore:`, `feat:`, `docs:`, `ci:`); left `v1.0.0` tag uncreated intentionally until manual Power BI `.pbix` build and `LICENSE` `<YOUR NAME>` replacement are completed (this commit state represents the complete pipeline + Power BI build-kit milestone).
+
+### Verification Results
+- **Workspace Ruff (`ruff check .`)**: **PASS** (`All checks passed!`)
+- **Workspace Unit Tests (`pytest -m "not integration"`)**: **PASS** (`37 passed, 3 deselected`)
+- **Clean-Clone Verification** (cloned local repo to temporary scratch directory without `.env`, `.venv`, or raw/processed/quarantine CSVs):
+  - Fresh `.venv` + `pip install -r requirements.txt`: **PASS**
+  - `ruff check .`: **PASS** (`All checks passed!`)
+  - `pytest -m "not integration"`: **PASS** (`35 passed, 2 skipped, 3 deselected`; the 2 skips are `test_sql_analysis.py` CSV-vs-pandas checks skipped because `data/processed/sales_clean.csv` is gitignored in a fresh clone)
+  - CLI `--help` checks (`src.pipeline`, `src.profiling`, `src.reconcile`, `src.oracle_loader`, `src.sql_analysis`): **PASS**
+  - Docker/Oracle/Power BI/Kaggle download steps in fresh clone: **BLOCKED-MANUAL**
+
+### Remaining Manual Tasks
+1. Replace `<YOUR NAME>` in [`LICENSE`](../LICENSE).
+2. Create GitHub repository, add `origin`, and push `main` manually.
+3. Build `powerbi/SalesPerformance.pbix`, capture screenshots in `docs/images/`, populate `reports/powerbi_values.json`, and re-run `--stage recon`.
+
+### Ready for Phase 12
+- Reply **"continue"** to begin Phase 12 (Final QA Against Acceptance Criteria).
