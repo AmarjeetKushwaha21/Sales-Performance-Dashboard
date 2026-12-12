@@ -19,12 +19,12 @@ else
 	VENV_PYTHON := $(VENV_DIR)/bin/python
 endif
 
-.PHONY: setup profile clean ddl load recon test lint all
+.PHONY: setup profile clean ddl load recon dashboard test lint all
 
 setup:
 	$(PYTHON) -m venv $(VENV_DIR)
 	$(VENV_PYTHON) -m pip install --upgrade pip
-	$(VENV_PYTHON) -m pip install -r requirements.txt
+	$(VENV_PYTHON) -m pip install -r requirements.txt -r dashboard/requirements.txt
 
 profile:
 	$(VENV_PYTHON) -m src.pipeline --stage profile
@@ -41,10 +41,13 @@ load:
 recon:
 	$(VENV_PYTHON) -m src.pipeline --stage recon
 
+dashboard:
+	$(VENV_PYTHON) -m streamlit run dashboard/app.py
+
 test:
 	$(VENV_PYTHON) -m pytest -m "not integration"
 
 lint:
-	$(VENV_PYTHON) -m ruff check src tests
+	$(VENV_PYTHON) -m ruff check .
 
 all: clean load recon test

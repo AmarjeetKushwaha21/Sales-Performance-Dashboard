@@ -36,12 +36,17 @@ def test_powerbi_kit_files_and_valid_theme_json() -> None:
         "theme.json",
         "build_checklist.md",
         "screenshot_checklist.md",
+        "queries_oracle.pq",
+        "queries_csv_fallback.pq",
     )
     for fname in expected_files:
         assert (pbi / fname).exists(), f"Missing Power BI kit file: {fname}"
 
     theme = json.loads((pbi / "theme.json").read_text(encoding="utf-8"))
     assert len(theme["dataColors"]) >= 6
+    assert theme["background"].upper() == "#FFFFFF"
+    for corporate_hex in ("#17365D", "#2878B5", "#20A39E"):
+        assert corporate_hex in [c.upper() for c in theme["dataColors"]]
     for key in ("background", "foreground", "good", "neutral", "bad", "textClasses"):
         assert key in theme
 

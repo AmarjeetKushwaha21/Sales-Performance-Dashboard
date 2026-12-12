@@ -1,7 +1,7 @@
 # Power BI Report Layout Specification
 
 Canvas size: **16:9 (1280 x 720 px)** on all report pages; **320 x 240 px** on Tooltip page.
-Theme: [`powerbi/theme.json`](theme.json) (`SalesPerformanceAccessible`).
+Theme: [`powerbi/theme.json`](theme.json) (`SalesPerformanceCorporate` — Professional Corporate Design: White `#FFFFFF` background, Navy `#17365D`, Blue `#2878B5`, Teal `#20A39E`, `Segoe UI`).
 
 > **Measure Traceability:** Every DAX measure referenced below is defined verbatim in [`powerbi/measures.dax`](measures.dax) and aligns with [`docs/kpi_definitions.md`](../docs/kpi_definitions.md). No profit metrics or INR currency symbols are used.
 

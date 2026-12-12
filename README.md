@@ -6,7 +6,7 @@
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF.svg)](.github/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Project Status:** **Phases 1–11 Built & Verified** (`534,129` clean rows reconciled at `0.00` variance between Clean CSV and Oracle `FACT_SALES`); manual Power BI `.pbix` assembly, dashboard screenshots, Power BI reconciliation capture, and `LICENSE` copyright holder customization remain **pending manual user steps**.
+> **Project Status:** **Data Pipeline, Oracle Warehouse, Web Dashboard (Streamlit + Plotly) & Power BI Build Kit Complete** (`534,129` clean rows reconciled at `0.00` variance across CSV, Oracle `FACT_SALES`, and the Streamlit dashboard); manual Power BI Desktop `.pbix` assembly, dashboard screenshots, and Power BI reconciliation capture remain **pending manual user steps**.
 
 ---
 
@@ -51,7 +51,8 @@ Full write-up: [`docs/problem_statement.md`](docs/problem_statement.md).
 | **Data Processing** | `pandas`, `numpy`, `pyyaml`, `python-dotenv` | Profiling, rule-based cleaning, `Decimal` bridge math, YAML config |
 | **Data Warehouse** | Oracle Database Free (`gvenzl/oracle-free:23-slim` / 26ai Free in Docker) | Staging (`STG_SALES_RAW`), star schema (`DIM_*`, `FACT_SALES`), views (`VW_*`), audit tables |
 | **DB Driver** | `python-oracledb` (thin mode), `SQLAlchemy` | Bulk `executemany(..., batcherrors=True)` and SQL execution without Instant Client |
-| **BI & Visualization** | Power BI Desktop (Windows) + DAX + `matplotlib` | Static DQ figures (`reports/figures/`) and 4-page interactive BI build kit (`powerbi/`) |
+| **Web Dashboard** | `Streamlit` + `Plotly` | Six-page interactive enterprise analytics web app (`dashboard/app.py`) with Oracle-first & CSV fallback loading |
+| **BI & Visualization** | Power BI Desktop (Windows) + DAX + `matplotlib` | Static DQ figures (`reports/figures/`) and 4-page Corporate BI build kit (`powerbi/`) |
 | **Quality & CI** | `pytest`, `ruff`, GitHub Actions | Unit tests (`-m "not integration"`), live Oracle integration tests, automated linting |
 
 ---
@@ -87,11 +88,12 @@ More detail: [`docs/architecture.md`](docs/architecture.md) and [`docs/erd.md`](
 ```text
 hcl_project/
 ├── .github/workflows/ci.yml       # GitHub Actions: ruff + pytest (no DB required)
+├── .streamlit/config.toml         # Streamlit theme + disables duplicate multipage sidebar nav
 ├── .env.example                   # Template environment variables (no secrets)
 ├── .gitignore                     # Excludes .env, .venv, raw/processed/quarantine CSVs, *.pbix
 ├── CONTRIBUTING.md                # Contribution, branch, commit, and PR standards
-├── LICENSE                        # MIT License (replace <YOUR NAME> before publishing)
-├── Makefile                       # make setup | profile | clean | ddl | load | recon | test | lint | all
+├── LICENSE                        # MIT License
+├── Makefile                       # make setup | profile | clean | ddl | load | recon | dashboard | test | lint | all
 ├── README.md                      # Project documentation
 ├── docker-compose.yml             # Oracle Free container (port 1521, healthcheck, persistent volume)
 ├── pytest.ini                     # Registers @pytest.mark.integration marker
@@ -100,6 +102,16 @@ hcl_project/
 ├── config/
 │   ├── config.yaml                # Paths, date rules, thresholds, region mapping, Oracle batch size
 │   └── column_mapping.yaml        # Raw CSV header -> canonical schema mapping
+├── dashboard/                     # Interactive Streamlit + Plotly web analytics dashboard
+│   ├── README.md                  # Web dashboard setup & architecture overview
+│   ├── requirements.txt           # Streamlit, Plotly, and dashboard dependencies
+│   ├── app.py                     # Main Streamlit entrypoint, global filters, and 6-page router
+│   ├── config.py                  # Enterprise palette (#F5F7FB, #142D4E, #2878B5, #20A39E), schemas
+│   ├── data_loader.py             # Cached Oracle VW_* loader + validated CSV fallback
+│   ├── calculations.py            # Deterministic KPI & trend logic matching docs/kpi_definitions.md
+│   ├── components.py              # Enterprise KPI cards, formatters & Plotly chart builders
+│   ├── assets/style.css           # Custom enterprise light theme styling
+│   └── pages/                     # 6 interactive analytical pages
 ├── data/
 │   ├── raw/                       # Untouched Kaggle CSV (gitignored)
 │   ├── interim/                   # Intermediate artifacts (gitignored)
@@ -112,19 +124,25 @@ hcl_project/
 │   ├── data_dictionary.md         # Source & canonical schema dictionary
 │   ├── erd.md                     # Star schema Mermaid ERD (erd.png optional/manual)
 │   ├── kpi_definitions.md         # Unambiguous formulas, grain, SQL views, DAX names
+│   ├── acceptance_checklist.md    # Final QA checklist across CSV, Oracle, Web Dashboard & optional Power BI
+│   ├── dashboard_validation.md    # Web Dashboard vs Oracle SQL reconciliation verification
+│   ├── final_project_audit.md     # Complete 15-section end-to-end technical & QA audit report
+│   ├── web_dashboard_guide.md     # User & developer guide for the Streamlit dashboard
 │   ├── phase_log.md               # Phase-by-phase build & verification log
 │   └── problem_statement.md       # Business context, stakeholders, scope
 ├── notebooks/
 │   ├── 01_profiling.ipynb         # Calls src.profiling.run_profiling()
 │   └── 02_cleaning.ipynb          # Calls src.cleaning.run_cleaning()
 ├── powerbi/                       # Complete Power BI Build Kit (.pbix built manually)
-│   ├── README_powerbi.md          # Oracle ODAC + Import mode connection & build guide
+│   ├── README_powerbi.md          # Oracle ODAC + Import mode & CSV fallback build guide
 │   ├── build_checklist.md         # Step-by-step manual build checklist
 │   ├── data_model.md              # Views, relationships, Date table, hierarchies
 │   ├── measures.dax               # All DAX measures with display folders
+│   ├── queries_oracle.pq          # Copy-paste Power Query M script for live Oracle SALES_DW
+│   ├── queries_csv_fallback.pq    # Copy-paste Power Query M script for local CSV fallback
 │   ├── report_layout_spec.md      # 4-page layout, synced slicers, drill-down, drill-through
 │   ├── screenshot_checklist.md    # 9 screenshots to capture into docs/images/
-│   └── theme.json                 # Colorblind-safe accessible theme
+│   └── theme.json                 # SalesPerformanceCorporate theme (#17365D / #2878B5 / #20A39E)
 ├── reports/
 │   ├── baseline.json              # Raw truth metrics (541,909 rows / 9,747,747.93 sales)
 │   ├── business_insights.md       # Full 6-section insights & 5 recommendations
@@ -218,11 +236,28 @@ Configured in [`docker-compose.yml`](docker-compose.yml) using `gvenzl/oracle-fr
 
 ---
 
-## 11. Power BI Dashboard (Build Kit Ready — `.pbix` Manual Assembly Pending)
+## 11. Interactive Dashboards (Primary Streamlit Web App + Optional Power BI Kit)
 
-> **Honest Status:** Power BI Desktop `.pbix` files cannot be generated programmatically. The complete build kit is ready in [`powerbi/`](powerbi/); manual assembly of `powerbi/SalesPerformance.pbix` and dashboard reconciliation capture remain **pending**.
+### 11.1 Enterprise Web Dashboard (Primary Deliverable — Complete & Verified)
+Launch interactively on Windows via:
+```powershell
+pip install -r dashboard/requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+```
+- **Six Analytical Pages** ([`dashboard/pages/`](dashboard/pages/)):
+  1. **Executive Overview**: 6 KPI cards (`Total Sales`, `Total Orders`, `Units Sold`, `Avg Order Value`, `Unique Customers`, `Return Rate`), Monthly Trend + 3M Moving Avg, Sales by Region, Top 10 Products, and Order Line Composition.
+  2. **Sales Trends**: Peak (`2011-11`) & lowest full month (`2011-04`), MoM Growth %, Order Volume, and Units Sold trends.
+  3. **Regional & Country Analysis**: Macro-region bar + share donut, interactive country drill-down selector, and comparison tables.
+  4. **Product Analysis**: Top 10 by sales & units, Bottom 10 by net sales, Top 50 volume-vs-revenue scatter, and searchable catalog table.
+  5. **Customer Analysis**: Identified (`4,371`, `84.92%`) vs Anonymous (`UNKNOWN`, `15.08%`) split, `NTILE(4)` spend quartiles (`Q1`–`Q4`), and first-order monthly cohorts.
+  6. **Data Quality & Insights**: Raw/Clean/Rejects bridge, CSV↔Oracle reconciliation status, returns drag (`-893,979.73`), 5 verified findings, and 5 data-backed recommendations.
+- **Data Architecture & Styling**: `@st.cache_data` Oracle `VW_SALES_DETAIL` connection with sanitized automatic fallback to `data/processed/sales_clean.csv`; enterprise UI theme (`#F5F7FB` canvas, `#142D4E` sidebar, `#2878B5` / `#20A39E` accents). See [`docs/web_dashboard_guide.md`](docs/web_dashboard_guide.md) and [`docs/dashboard_validation.md`](docs/dashboard_validation.md).
 
-Designed 4 interactive pages in [`powerbi/report_layout_spec.md`](powerbi/report_layout_spec.md) using DAX measures in [`powerbi/measures.dax`](powerbi/measures.dax) and accessible styling in [`powerbi/theme.json`](powerbi/theme.json):
+### 11.2 Optional Power BI Desktop Build Kit (`.pbix` Not Required for Submission)
+
+> **Scope Note:** The Streamlit Web Dashboard is the primary interactive deliverable for this project. A Power BI `.pbix` binary is **optional** and not required for submission; the supporting Corporate Build Kit ([`powerbi/`](powerbi/), including [`powerbi/queries_oracle.pq`](powerbi/queries_oracle.pq) and [`powerbi/queries_csv_fallback.pq`](powerbi/queries_csv_fallback.pq)) is preserved for supplemental BI assembly.
+
+Designed 4 interactive pages in [`powerbi/report_layout_spec.md`](powerbi/report_layout_spec.md) using DAX measures in [`powerbi/measures.dax`](powerbi/measures.dax) and Corporate styling in [`powerbi/theme.json`](powerbi/theme.json) (`SalesPerformanceCorporate`: `#FFFFFF` background, Navy `#17365D`, Blue `#2878B5`, Teal `#20A39E`, `Segoe UI`):
 1. **Executive Overview**: 6 KPI cards, monthly sales trend with `Sales MoM %` + `Year > Quarter > Month` drill-down, sales by region, top 10 products, positive vs return sales composition.
 2. **Regional & Category Analysis**: Geography drill-down matrix (`region > country > state > city`) with drill-through to `Order Line Detail`, category treemap/bar, yearly regional comparison.
 3. **Product & Customer Analysis**: Top 10 & Bottom 10 products, customer type donut (`Identified` vs `Anonymous`), `Q1`–`Q4` spend quartile table.
@@ -337,6 +372,9 @@ pip install -r requirements.txt
 
 # 7. Run cross-system reconciliation (exits non-zero on FAIL)
 .\.venv\Scripts\python.exe -m src.pipeline --stage recon
+
+# 8. Launch the interactive Streamlit + Plotly web dashboard
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
 ```
 
 *(If GNU `make` is installed, equivalent targets exist in [`Makefile`](Makefile): `setup`, `profile`, `clean`, `ddl`, `load`, `recon`, `test`, `lint`, `all`.)*
@@ -380,19 +418,15 @@ Target directory: `docs/images/` (exact checklist in [`powerbi/screenshot_checkl
 - **Limited Sub-Country Geography**: `state`, `city`, and `postal_code` are `NULL` (`442` `Unspecified` country rows mapped to `Unknown`).
 - **Anonymous Customer Share**: `135,080` raw rows (`24.93%` of lines; `15.08%` of net sales) lack `CustomerID` (`UNKNOWN`).
 - **12.3-Month Time Window**: `2010-12-01` to `2011-12-09` includes only 9 days of December 2011, blocking full-year YoY comparisons.
-- **Manual BI Deliverables Pending**: `powerbi/SalesPerformance.pbix`, `docs/images/*.png`, and `reports/powerbi_values.json` require manual Power BI Desktop execution.
+- **Optional Power BI Artifacts**: Power BI `.pbix` (`powerbi/SalesPerformance.pbix`) is optional and not required for submission; if assembled manually, follow [`powerbi/build_checklist.md`](powerbi/build_checklist.md).
 
 ---
 
 ## 21. Manual Tasks
 
-- [ ] Replace `<YOUR NAME>` in [`LICENSE`](LICENSE) with your name before publishing.
-- [ ] Create your GitHub repository and push the local repository.
-- [ ] Install Power BI Desktop (Windows 64-bit) and 64-bit Oracle ODAC/Client if prompted.
-- [ ] Build `powerbi/SalesPerformance.pbix` following [`powerbi/build_checklist.md`](powerbi/build_checklist.md).
-- [ ] Populate [`reports/powerbi_values.json`](reports/powerbi_values.json) from Page 4 and re-run `python -m src.pipeline --stage recon`.
-- [ ] Capture the 9 screenshots from [`powerbi/screenshot_checklist.md`](powerbi/screenshot_checklist.md) into `docs/images/`.
-- [ ] *(Optional)* Export [`docs/erd.md`](docs/erd.md) to `docs/erd.png` via Mermaid CLI if desired.
+- [ ] Review [`docs/final_project_audit.md`](docs/final_project_audit.md) and [`docs/acceptance_checklist.md`](docs/acceptance_checklist.md).
+- [ ] Stage, commit, and push final updates manually to `origin/main` (`git push origin main`).
+- [ ] *(Optional — Power BI)* If building a supplemental `.pbix`, follow [`powerbi/build_checklist.md`](powerbi/build_checklist.md), populate [`reports/powerbi_values.json`](reports/powerbi_values.json), and capture screenshots into `docs/images/`.
 
 ---
 
@@ -407,5 +441,5 @@ Target directory: `docs/images/` (exact checklist in [`powerbi/screenshot_checkl
 
 ## 23. License & Contributions
 
-- Licensed under the **MIT License** — see [`LICENSE`](LICENSE) *(replace `<YOUR NAME>` placeholder before publishing)*.
+- Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 - Contribution workflow and coding standards — see [`CONTRIBUTING.md`](CONTRIBUTING.md).

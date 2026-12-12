@@ -2,12 +2,12 @@
 
 Follow these manual steps in order to build `powerbi/SalesPerformance.pbix` from the Phase 9 kit.
 
-## 1. Environment & Oracle Connection
+## 1. Environment & Oracle Connection (or CSV Fallback)
 - [ ] Confirm Docker Oracle Free container is running and healthy (`docker compose ps`).
-- [ ] Install **Power BI Desktop (64-bit, Windows)**.
-- [ ] Install **64-bit Oracle ODAC / ODP.NET** if Power BI prompts for an Oracle client provider.
-- [ ] Open Power BI Desktop -> **Get data -> Oracle database** -> Server: `localhost:1521/FREEPDB1` -> Mode: **`Import`**.
-- [ ] Authenticate with Database user **`SALES_DW`** and your `.env` `ORACLE_PASSWORD`.
+- [ ] Open installed **Power BI Desktop (`2.160.1233.0`, Windows 64-bit)**.
+- [ ] Choose data source path:
+  - **Path A (Live Oracle)**: Install **64-bit Oracle ODAC / ODP.NET** (not yet present under `C:\Program Files\Oracle`), then connect to `localhost:1521/FREEPDB1` (`SALES_DW`, Import mode) or paste [`powerbi/queries_oracle.pq`](queries_oracle.pq).
+  - **Path B (Immediate CSV Fallback)**: Create text parameter `pProjectRoot` and paste [`powerbi/queries_csv_fallback.pq`](queries_csv_fallback.pq) into Power Query Blank Queries.
 
 ## 2. Import Tables & Views (`SALES_DW`)
 - [ ] Load all 7 presentation views: `VW_SALES_DETAIL`, `VW_KPI_SUMMARY`, `VW_MONTHLY_TREND`, `VW_TOP_PRODUCTS`, `VW_REGION_PERFORMANCE`, `VW_CATEGORY_PERFORMANCE`, `VW_CUSTOMER_SEGMENTS`.
@@ -24,7 +24,7 @@ Follow these manual steps in order to build `powerbi/SalesPerformance.pbix` from
 - [ ] Create **Date Hierarchy** (`year` -> `quarter` -> `month_name`), **Geography Hierarchy** (`region` -> `country` -> `state` -> `city`), and **Product Hierarchy** (`category` -> `sub_category` -> `product_name`).
 
 ## 4. Theme & DAX Measures
-- [ ] Import [`powerbi/theme.json`](theme.json) (**View -> Themes -> Browse for themes**).
+- [ ] Import [`powerbi/theme.json`](theme.json) (`SalesPerformanceCorporate`: `#FFFFFF` background, Navy `#17365D`, Blue `#2878B5`, Teal `#20A39E`, `Segoe UI`) via **View -> Themes -> Browse for themes**.
 - [ ] Create all measures from [`powerbi/measures.dax`](measures.dax) inside `VW_SALES_DETAIL` (folders `01 Core KPIs`..`05 Reconciliation`) and `DQ_REJECTS` (`Rejected Rows (Recon)`, `Rejected Sales (Recon)`).
 - [ ] Verify `Unique Customers` evaluates to `4,371` (excluding `"UNKNOWN"`) and `Return Rate %` evaluates to `1.73%` (`9,251 / 534,129`).
 

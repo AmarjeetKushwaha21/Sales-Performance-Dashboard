@@ -9,15 +9,15 @@ This guide walks through connecting **Power BI Desktop (Windows)** to the live *
 ## 1. Prerequisites
 
 1. **Power BI Desktop (64-bit, Windows)**
-   - Install from the Microsoft Store or [Microsoft Power BI Desktop Download](https://powerbi.microsoft.com/desktop/).
+   - Verified installed on this workstation: **`Microsoft.MicrosoftPowerBIDesktop` (`2.160.1233.0`)**.
 2. **Oracle Container Running & Healthy**
    - Verify Docker Oracle Free is running (`docker compose ps` shows `healthy`) and Phase 6/7 loads and views are present (`534,129` rows in `FACT_SALES` / `VW_SALES_DETAIL`).
 3. **Oracle Client / ODAC Requirement (for Power BI Desktop)**
    - Unlike Python (`python-oracledb` thin mode), Power BI Desktop's native **Oracle database** connector requires **64-bit Oracle Data Access Components (ODAC) / Oracle Client** (matching your 64-bit Power BI Desktop architecture) installed on Windows.
+   - **Workstation Audit Finding**: A Windows check confirmed `C:\Program Files\Oracle` and `HKLM:\SOFTWARE\Oracle` are **not currently present** (only the built-in legacy `OracleClient Data Provider` appears without 64-bit ODAC/ODP.NET).
    - If **Get Data -> Oracle database** displays *"The recommended provider ('Oracle.DataAccess.Client') is not installed"* or fails to connect:
-     1. Download **Oracle ODAC / ODP.NET (64-bit)** (or Oracle Instant Client + ODAC Xcopy) from Oracle's official download page.
-     2. Install it and restart Power BI Desktop.
-     3. *(Note: Power BI Desktop uses the Oracle client; never commit Oracle credentials or `.env` files into Git.)*
+     1. **Path A (Live Oracle)**: Install **64-bit Oracle ODAC / ODP.NET** from Oracle's official download page, restart Power BI Desktop, and use [`powerbi/queries_oracle.pq`](queries_oracle.pq).
+     2. **Path B (Immediate CSV Fallback)**: Import the verified local CSV datasets immediately using [`powerbi/queries_csv_fallback.pq`](queries_csv_fallback.pq) (`data/processed/sales_clean.csv`, `data/quarantine/rejects.csv`, `reports/sql_outputs/*.csv`) with identical column names and DAX measures while keeping Oracle `SALES_DW` as the primary architecture.
 
 ---
 
@@ -113,3 +113,16 @@ Whenever `python -m src.pipeline --stage clean` and `--stage load` are re-run ag
 2. Click **Home -> Refresh**.
 3. Verify Page 4 **Data Quality & Reconciliation** numbers match [`reports/reconciliation_report.md`](../reports/reconciliation_report.md).
 4. Save the `.pbix` file.
+
+---
+
+## 8. Power BI Automation Investigation (Phase 12 Audit)
+
+An environment audit checked the local workstation for Power BI Desktop automation options:
+- **Installed Power BI Desktop**: Microsoft Store package `Microsoft.MicrosoftPowerBIDesktop` (`2.160.1233.0`), which supports **Power BI Project (`.pbip`) + TMDL** format inside the desktop application.
+- **Third-Party CLI Tools**: `pbi-tools` and `tabular-editor` are not installed on this machine.
+- **Oracle ODAC Status**: `C:\Program Files\Oracle` and `HKLM:\SOFTWARE\Oracle` are absent on this machine, so Path A live Oracle refresh requires installing 64-bit ODAC first.
+- **Programmatic `.pbix` / Unverified `.pbip` Limitation**: Microsoft Power BI Desktop does **not** provide a headless CLI or supported local API to build a `.pbix` binary from scratch, inject Oracle `SALES_DW` Database credentials, or refresh/save reports without interactive GUI execution. Rather than shipping unvalidated hand-written PBIP/TMDL files that have not been opened in Power BI Desktop, this kit provides verified Power Query M scripts ([`powerbi/queries_oracle.pq`](queries_oracle.pq) and [`powerbi/queries_csv_fallback.pq`](queries_csv_fallback.pq)).
+- **Recommended Workflow**:
+  1. Connect Power BI Desktop manually via Path A (`queries_oracle.pq` after 64-bit ODAC install) or Path B (`queries_csv_fallback.pq` immediately), apply [`powerbi/theme.json`](theme.json) and [`powerbi/measures.dax`](measures.dax), and save as `powerbi/SalesPerformance.pbix`.
+  2. Optionally use **File -> Save as -> Power BI Project (`.pbip`)** inside Power BI Desktop if you want text-based TMDL/PBIR version control verified directly by Desktop `2.160.1233.0`.

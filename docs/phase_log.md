@@ -394,3 +394,77 @@ python -m src.oracle_loader --init-user --ddl
 
 ### Ready for Phase 12
 - Reply **"continue"** to begin Phase 12 (Final QA Against Acceptance Criteria).
+
+---
+
+## Phase 12 — Final Acceptance Testing & Power BI Dashboard Preparation
+
+- **Status**: **COMPLETE WITH MANUAL TASKS PENDING** (`9 PASS / 0 FAIL / 6 BLOCKED-MANUAL` in `docs/acceptance_checklist.md`; automated Python, SQL, Oracle reconciliation, and Power BI Corporate Build Kit verified; manual `.pbix` creation, Power BI screenshots, Power BI recon capture, `LICENSE` name update, and GitHub push remain manual user tasks)
+- **Completed Date**: 2026-12-12
+
+### What Was Built & Updated
+1. **Professional Corporate Power BI Design ([`powerbi/theme.json`](../powerbi/theme.json), [`powerbi/report_layout_spec.md`](../powerbi/report_layout_spec.md))**:
+   - Updated theme to `SalesPerformanceCorporate` with White (`#FFFFFF`) canvas, Navy Blue (`#17365D`), Blue (`#2878B5`), Teal (`#20A39E`), `Segoe UI` typography, and high-contrast accessible status colors (`good`, `neutral`, `bad`).
+   - Updated [`powerbi/build_checklist.md`](../powerbi/build_checklist.md) and [`powerbi/screenshot_checklist.md`](../powerbi/screenshot_checklist.md) to align with the Corporate theme and manual capture steps.
+   - Added automated assertions in [`tests/test_powerbi_kit.py`](../tests/test_powerbi_kit.py) verifying `#FFFFFF`, `#17365D`, `#2878B5`, and `#20A39E`.
+2. **Power BI Automation Investigation ([`powerbi/README_powerbi.md`](../powerbi/README_powerbi.md) Section 8)**:
+   - Audited workstation capabilities: Microsoft Store Power BI Desktop (`Microsoft.MicrosoftPowerBIDesktop` `2.160.1233.0`) is installed and supports PBIP/TMDL inside the desktop GUI, while `pbi-tools` / `tabular-editor` are not installed.
+   - Confirmed Power BI Desktop has no headless CLI/API to programmatically create, authenticate against Oracle `SALES_DW` (`localhost:1521/FREEPDB1`), or export a verified `.pbix` binary without interactive desktop execution and 64-bit ODAC.
+   - Documented the exact manual Oracle Import build path and noted existing importable Python/SQL CSV outputs (`reports/sql_outputs/*.csv`, `data/processed/sales_clean.csv`).
+3. **Phase 12 Acceptance Checklist ([`docs/acceptance_checklist.md`](acceptance_checklist.md)) & [`README.md`](../README.md)**:
+   - Created [`docs/acceptance_checklist.md`](acceptance_checklist.md) mapping all 15 acceptance criteria from `PROMPT.md` with clickable evidence links (`9 PASS`, `0 FAIL`, `6 BLOCKED-MANUAL`).
+   - Updated [`README.md`](../README.md) Section 11 and Section 21 with Corporate theme details and acceptance checklist references.
+
+### Final Verification Summary
+- **Ruff (`ruff check .`)**: **PASS** (`All checks passed!`)
+- **Unit & Consistency Tests (`pytest -m "not integration"`)**: **PASS** (`37 passed, 3 deselected` — includes Corporate theme, DAX-to-Oracle schema consistency, SQL-vs-pandas Top 10 & monthly trend, reconciliation rules, and insights traceability; 3 integration tests deselected)
+- **CSV ↔ Oracle Reconciliation ([`reports/reconciliation_report.md`](../reports/reconciliation_report.md))**: `31 PASS / 0 FAIL / 24 PENDING` (`541,909` raw = `534,129` clean + `7,780` rejects; `534,129` rows and `9,748,131.07` sales match `0.00%` across Clean CSV, Oracle `STG_SALES_RAW`, and Oracle `FACT_SALES`; all 6 regions & 13 months `0.00` diff; Power BI remains `PENDING` until manual capture).
+
+### Remaining Manual Tasks
+1. Open Power BI Desktop, connect to `localhost:1521/FREEPDB1` (`SALES_DW`, Import mode) per [`powerbi/build_checklist.md`](../powerbi/build_checklist.md), apply [`powerbi/theme.json`](../powerbi/theme.json), build Pages 1–4, and save `powerbi/SalesPerformance.pbix`.
+2. Populate [`reports/powerbi_values.json`](../reports/powerbi_values.json) from Page 4 and re-run `.\.venv\Scripts\python.exe -m src.pipeline --stage recon`.
+3. Capture the 9 screenshots into `docs/images/` per [`powerbi/screenshot_checklist.md`](../powerbi/screenshot_checklist.md).
+4. Replace `<YOUR NAME>` in [`LICENSE`](../LICENSE), create your GitHub repository, add `origin`, and push `main` manually.
+
+---
+
+## Dual-Dashboard Extension (Stages 1–7) — Interactive Web Dashboard & Power BI Import Kit
+
+- **Status**: **COMPLETE WITH MANUAL POWER BI BUILD PENDING** (Interactive 6-page Streamlit + Plotly Web Dashboard built, reconciled, documented, and passing all automated unit/navigation tests; Power BI Corporate Build Kit expanded with Path A/B Power Query M scripts; manual `.pbix` creation, screenshots, and Power BI recon capture remain pending user steps)
+- **Completed Date**: 2026-12-12
+
+### Deliverables Built & Verified
+1. **Web Dashboard Application (`dashboard/`)**:
+   - [`dashboard/config.py`](../dashboard/config.py), [`dashboard/data_loader.py`](../dashboard/data_loader.py), [`dashboard/calculations.py`](../dashboard/calculations.py), [`dashboard/components.py`](../dashboard/components.py), [`dashboard/app.py`](../dashboard/app.py), [`dashboard/assets/style.css`](../dashboard/assets/style.css), and 6 pages (`overview.py`, `sales_trends.py`, `regional_analysis.py`, `product_analysis.py`, `customer_analysis.py`, `data_quality.py`).
+   - Enterprise design (`#F5F7FB` canvas, `#142D4E` sidebar, `#2878B5` / `#20A39E` accents, `#FFFFFF` cards), cached Oracle-first / CSV-fallback ingestion (`534,129` rows), and exact KPI parity with [`docs/kpi_definitions.md`](kpi_definitions.md).
+2. **Power BI Import Kit Enhancements ([`powerbi/`](../powerbi/))**:
+   - Added [`powerbi/queries_oracle.pq`](../powerbi/queries_oracle.pq) (live `Oracle.Database("localhost:1521/FREEPDB1")` Path A) and [`powerbi/queries_csv_fallback.pq`](../powerbi/queries_csv_fallback.pq) (local CSV Path B fallback matching `VW_SALES_DETAIL`, `DIM_DATE`, and `DQ_REJECTS`).
+   - Verified `Microsoft.MicrosoftPowerBIDesktop` (`2.160.1233.0`) installed and `C:\Program Files\Oracle` / `HKLM:\SOFTWARE\Oracle` (64-bit ODAC) absent on workstation.
+3. **Documentation, CI & QA**:
+   - Created [`dashboard/README.md`](../dashboard/README.md), [`dashboard/requirements.txt`](../dashboard/requirements.txt), [`docs/web_dashboard_guide.md`](web_dashboard_guide.md), and [`docs/dashboard_validation.md`](dashboard_validation.md).
+   - Updated [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`README.md`](../README.md), and [`docs/acceptance_checklist.md`](acceptance_checklist.md) (`11 PASS / 0 FAIL / 6 BLOCKED-MANUAL`).
+   - Added [`tests/test_dashboard.py`](../tests/test_dashboard.py) (`7` tests including full 534,129-row SQL parity and 6-page `AppTest` navigation).
+
+### Remaining Manual Tasks
+1. Build `powerbi/SalesPerformance.pbix` in Power BI Desktop (Path A after 64-bit ODAC install, or immediate Path B CSV fallback), capture Page 4 values into [`reports/powerbi_values.json`](../reports/powerbi_values.json), re-run `--stage recon`, and save screenshots to `docs/images/`.
+2. Stage, commit, and push updates manually to `origin/main`.
+
+---
+
+## Final Master Review & Audit — Complete End-to-End QA
+
+- **Status**: **READY FOR SUBMISSION (Automated Pipeline & Primary Streamlit Dashboard Verified; Live Oracle Re-check Blocked While Docker Stopped; Power BI Optional)**
+- **Completed Date**: 2026-12-12
+- **Deliverable**: [`docs/final_project_audit.md`](final_project_audit.md)
+
+### Issues Identified & Fixed
+1. **Duplicate Streamlit Sidebar Navigation**: Added [`.streamlit/config.toml`](../.streamlit/config.toml) (`client.showSidebarNavigation = false`) and `[data-testid="stSidebarNav"] { display: none !important; }` in [`dashboard/assets/style.css`](../dashboard/assets/style.css) so only the styled custom navigation renders.
+2. **KPI Card Wrapping & Responsive Grid**: Replaced fixed `st.columns(len(items))` in [`dashboard/components.py`](../dashboard/components.py) with a responsive CSS Grid (`.kpi-grid` + `clamp()` tabular `.kpi-value` + `white-space: nowrap`) and centered Plotly legends below charts to eliminate mobile/laptop collisions.
+3. **Unfiltered Dataframe Copy Overhead**: Optimized `filter_sales_data()`, `compute_monthly_trend()`, and `compute_customer_analysis()` in [`dashboard/calculations.py`](../dashboard/calculations.py) to avoid redundant wide copies when unfiltered (`calc_s = 0.85s` across 534,129 rows).
+4. **Negative-Region Pie Guard & Page 6 Recon Table**: Filtered positive net regions before donut plotting in [`regional_analysis.py`](../dashboard/pages/regional_analysis.py) and added a visible Cross-System Reconciliation table in [`data_quality.py`](../dashboard/pages/data_quality.py).
+5. **Makefile Scope Alignment**: Updated [`Makefile`](../Makefile) `lint` target to `ruff check .` and added `dashboard` target + `dashboard/requirements.txt` in `setup`.
+
+### Audit Verification
+- **Ruff (`ruff check .`)**: **PASS** (`All checks passed!`)
+- **Pytest (`pytest -m "not integration" -v`)**: **PASS** (`45 passed, 3 deselected`)
+- **Live Oracle Check**: **BLOCKED** during this session because Docker Desktop daemon / Oracle container is currently stopped (previously loaded and reconciled in Phases 6–8 with `31 PASS / 0 FAIL`).
