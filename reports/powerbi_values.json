@@ -1,0 +1,45 @@
+{
+  "_instructions": "After building powerbi/SalesPerformance.pbix in Phase 9, replace null values below with the exact figures displayed on Power BI Page 4 (Data Quality & Reconciliation), then re-run `python -m src.pipeline --stage recon`.",
+  "status": "PENDING",
+  "overall": {
+    "row_count": null,
+    "total_sales": null,
+    "total_quantity": null,
+    "distinct_orders": null,
+    "min_date": null,
+    "max_date": null
+  },
+  "by_region": {
+    "United Kingdom": null,
+    "Europe": null,
+    "Asia-Pacific": null,
+    "Middle East & Africa": null,
+    "Americas": null,
+    "Unknown": null
+  },
+  "by_month": {
+    "2010-12": null,
+    "2011-01": null,
+    "2011-02": null,
+    "2011-03": null,
+    "2011-04": null,
+    "2011-05": null,
+    "2011-06": null,
+    "2011-07": null,
+    "2011-08": null,
+    "2011-09": null,
+    "2011-10": null,
+    "2011-11": null,
+    "2011-12": null
+  },
+  "dax_measures_to_read": {
+    "row_count": "Row Count (Recon) = COUNTROWS(VW_SALES_DETAIL)",
+    "total_sales": "Total Sales (Recon) = SUM(VW_SALES_DETAIL[sales_amount])",
+    "total_quantity": "Units Sold = SUM(VW_SALES_DETAIL[quantity])",
+    "distinct_orders": "Total Orders = DISTINCTCOUNT(VW_SALES_DETAIL[order_id])",
+    "min_date": "Min Order Date = FORMAT(MIN(VW_SALES_DETAIL[full_date]), \"yyyy-MM-dd\")",
+    "max_date": "Max Order Date = FORMAT(MAX(VW_SALES_DETAIL[full_date]), \"yyyy-MM-dd\")",
+    "by_region": "Matrix visual with Rows = VW_SALES_DETAIL[region] (or DIM_REGION[region]), Values = [Total Sales (Recon)]",
+    "by_month": "Matrix visual with Rows = VW_SALES_DETAIL[year_month] (or DIM_DATE[year_month]), Values = [Total Sales (Recon)]"
+  }
+}

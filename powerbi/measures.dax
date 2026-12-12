@@ -1,0 +1,187 @@
+// ============================================================================
+// Power BI DAX Measures — Sales Performance Dashboard
+// Aligned 1:1 with docs/kpi_definitions.md and sql/06_views.sql
+//
+// Model prerequisites (see powerbi/data_model.md):
+//   - Primary table: VW_SALES_DETAIL
+//   - Date table: DIM_DATE (marked as Date Table on DIM_DATE[full_date],
+//     joined 1:* single-direction on DIM_DATE[date_key] -> VW_SALES_DETAIL[date_key])
+//   - Quarantine table (Page 4): DQ_REJECTS (disconnected)
+//
+// Omitted conditional KPI from docs/kpi_definitions.md:
+//   - KPI #9 (Profit Margin %): omitted because data.csv has no cost/profit column
+//     (FACT_SALES.profit and VW_SALES_DETAIL[profit] are NULL for all rows).
+//
+// Currency note: No currency symbol (such as INR or USD) is assumed;
+//   format monetary measures neutrally as #,##0.00.
+// ============================================================================
+
+
+// ----------------------------------------------------------------------------
+// Table: VW_SALES_DETAIL | Display Folder: 01 Core KPIs
+// ----------------------------------------------------------------------------
+
+// Format: #,##0.00
+Total Sales =
+SUM ( VW_SALES_DETAIL[sales_amount] )
+
+// Format: #,##0
+Total Orders =
+DISTINCTCOUNT ( VW_SALES_DETAIL[order_id] )
+
+// Format: #,##0
+Units Sold =
+SUM ( VW_SALES_DETAIL[quantity] )
+
+// Format: #,##0.00
+Avg Order Value =
+DIVIDE ( [Total Sales], [Total Orders] )
+
+// Excludes anonymous placeholder "UNKNOWN" per docs/kpi_definitions.md
+// Format: #,##0
+Unique Customers =
+CALCULATE (
+    DISTINCTCOUNT ( VW_SALES_DETAIL[customer_id] ),
+    VW_SALES_DETAIL[customer_id] <> "UNKNOWN"
+)
+
+
+// ----------------------------------------------------------------------------
+// Table: VW_SALES_DETAIL | Display Folder: 02 Time Intelligence
+// Requires DIM_DATE marked as Date Table on DIM_DATE[full_date]
+// ----------------------------------------------------------------------------
+
+// Format: #,##0.00
+Sales LY =
+CALCULATE (
+    [Total Sales],
+    SAMEPERIODLASTYEAR ( DIM_DATE[full_date] )
+)
+
+// Percentage change vs prior month using ABS() denominator per docs/kpi_definitions.md
+// Format: 0.00%
+Sales MoM % =
+VAR CurrentSales = [Total Sales]
+VAR PrevMonthSales =
+    CALCULATE (
+        [Total Sales],
+        DATEADD ( DIM_DATE[full_date], -1, MONTH )
+    )
+RETURN
+IF (
+    NOT ISBLANK ( PrevMonthSales ) && PrevMonthSales <> 0,
+    DIVIDE ( CurrentSales - PrevMonthSales, ABS ( PrevMonthSales ) ),
+    BLANK ()
+)
+
+
+// ----------------------------------------------------------------------------
+// Table: VW_SALES_DETAIL | Display Folder: 03 Regional & Share
+// ----------------------------------------------------------------------------
+
+// Share of total sales across currently selected regions (respects Date/Category slicers)
+// Format: 0.00%
+Region Share % =
+VAR SelectedRegionsSales =
+    CALCULATE (
+        [Total Sales],
+        ALLSELECTED ( VW_SALES_DETAIL[region] )
+    )
+RETURN
+DIVIDE ( [Total Sales], SelectedRegionsSales )
+
+// Share of total sales across currently selected categories
+// Format: 0.00%
+Category Share % =
+VAR SelectedCategorySales =
+    CALCULATE (
+        [Total Sales],
+        ALLSELECTED ( VW_SALES_DETAIL[category], VW_SALES_DETAIL[sub_category] )
+    )
+RETURN
+DIVIDE ( [Total Sales], SelectedCategorySales )
+
+// Dynamic product rank by net Total Sales within current filter context
+// Format: #,##0
+Product Sales Rank =
+IF (
+    ISINSCOPE ( VW_SALES_DETAIL[product_name] ) || ISINSCOPE ( VW_SALES_DETAIL[product_id] ),
+    RANKX (
+        ALLSELECTED ( VW_SALES_DETAIL[product_id], VW_SALES_DETAIL[product_name] ),
+        [Total Sales],
+        ,
+        DESC,
+        DENSE
+    ),
+    BLANK ()
+)
+
+
+// ----------------------------------------------------------------------------
+// Table: VW_SALES_DETAIL | Display Folder: 04 Quality & Returns
+// ----------------------------------------------------------------------------
+
+// Count of order lines flagged as returns/cancellations (is_return_flag = 1)
+// Format: #,##0
+Return Lines =
+CALCULATE (
+    COUNTROWS ( VW_SALES_DETAIL ),
+    VW_SALES_DETAIL[is_return_flag] = 1
+)
+
+// Return Rate % = Return Lines / Total Lines per docs/kpi_definitions.md
+// Format: 0.00%
+Return Rate % =
+DIVIDE ( [Return Lines], COUNTROWS ( VW_SALES_DETAIL ), 0 )
+
+// Financial value of flagged return lines (distinct from Return Lines count)
+// Format: #,##0.00
+Return Sales Value =
+CALCULATE (
+    [Total Sales],
+    VW_SALES_DETAIL[is_return_flag] = 1
+)
+
+// Gross positive sales excluding return lines (is_return_flag = 0)
+// Format: #,##0.00
+Positive Sales =
+CALCULATE (
+    [Total Sales],
+    VW_SALES_DETAIL[is_return_flag] = 0
+)
+
+
+// ----------------------------------------------------------------------------
+// Table: VW_SALES_DETAIL | Display Folder: 05 Reconciliation
+// Used on Page 4 (Data Quality & Reconciliation) and reports/powerbi_values.json
+// ----------------------------------------------------------------------------
+
+// Format: #,##0
+Row Count (Recon) =
+COUNTROWS ( VW_SALES_DETAIL )
+
+// Format: #,##0.00
+Total Sales (Recon) =
+SUM ( VW_SALES_DETAIL[sales_amount] )
+
+// Format: Text (yyyy-MM-dd)
+Min Order Date =
+FORMAT ( MIN ( DIM_DATE[full_date] ), "yyyy-MM-dd" )
+
+// Format: Text (yyyy-MM-dd)
+Max Order Date =
+FORMAT ( MAX ( DIM_DATE[full_date] ), "yyyy-MM-dd" )
+
+
+// ----------------------------------------------------------------------------
+// Table: DQ_REJECTS | Display Folder: 05 Reconciliation
+// Create inside DQ_REJECTS table for Page 4 quarantine visuals
+// ----------------------------------------------------------------------------
+
+// Format: #,##0
+Rejected Rows (Recon) =
+COUNTROWS ( DQ_REJECTS )
+
+// Format: #,##0.00
+Rejected Sales (Recon) =
+SUM ( DQ_REJECTS[sales_amount] )
