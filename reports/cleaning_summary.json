@@ -1,0 +1,41 @@
+{
+  "generated_at_utc": "2026-12-10T19:06:46.743005+00:00",
+  "raw_row_count": 541909,
+  "clean_row_count": 534129,
+  "rejected_row_count": 7780,
+  "raw_total_sales": "9747747.93",
+  "clean_total_sales": "9748131.07",
+  "rejected_total_sales": "-383.14",
+  "adjustments": "0.00",
+  "bridge_identity_rows_ok": true,
+  "bridge_identity_sales_ok": true,
+  "rejects_by_reason": {
+    "BAD_AMOUNT": {
+      "row_count": 2512,
+      "sales_amount": "-22124.12"
+    },
+    "DUP_EXACT": {
+      "row_count": 5268,
+      "sales_amount": "21740.98"
+    }
+  },
+  "returns_flagged_count": 9251,
+  "outliers_flagged_count": 45114,
+  "imputed_counts": {
+    "product_name": 1454,
+    "customer_id": 135080,
+    "segment": 541909,
+    "category": 541909,
+    "sub_category": 541909,
+    "discount": 541909
+  },
+  "recompute_mismatch_count": 0,
+  "unparseable_raw_sales_count": 0,
+  "unmapped_region_count": 442,
+  "unmapped_region_values": [
+    "Unspecified"
+  ],
+  "negative_amount_policy": "flag_as_return",
+  "source_file": "data.csv",
+  "encoding_used": "ISO-8859-1"
+}

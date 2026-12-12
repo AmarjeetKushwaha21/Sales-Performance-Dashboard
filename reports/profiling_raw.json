@@ -1,0 +1,254 @@
+{
+  "source_file": "data.csv",
+  "encoding_used": "ISO-8859-1",
+  "generated_at_utc": "2026-12-10T18:32:29.877890+00:00",
+  "row_count": 541909,
+  "column_count": 8,
+  "column_names": [
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "CustomerID",
+    "Country"
+  ],
+  "columns": [
+    {
+      "column": "InvoiceNo",
+      "dtype": "str",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 25900
+    },
+    {
+      "column": "StockCode",
+      "dtype": "str",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 4070
+    },
+    {
+      "column": "Description",
+      "dtype": "str",
+      "null_count": 1454,
+      "null_pct": 0.2683,
+      "distinct_non_null": 4223
+    },
+    {
+      "column": "Quantity",
+      "dtype": "int64",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 722
+    },
+    {
+      "column": "InvoiceDate",
+      "dtype": "str",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 23260
+    },
+    {
+      "column": "UnitPrice",
+      "dtype": "float64",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 1630
+    },
+    {
+      "column": "CustomerID",
+      "dtype": "float64",
+      "null_count": 135080,
+      "null_pct": 24.9267,
+      "distinct_non_null": 4372
+    },
+    {
+      "column": "Country",
+      "dtype": "str",
+      "null_count": 0,
+      "null_pct": 0.0,
+      "distinct_non_null": 38
+    }
+  ],
+  "duplicates": {
+    "exact_duplicate_rows_extra": 5268,
+    "exact_duplicate_rows_all_involved": 10147,
+    "business_key_columns_used": [
+      "InvoiceNo",
+      "StockCode"
+    ],
+    "business_key_duplicate_rows_extra": 10684
+  },
+  "numeric_summary": {
+    "InvoiceNo": {
+      "count": 532618,
+      "non_numeric_count": 9291,
+      "min": 536365.0,
+      "max": 581587.0,
+      "mean": 559965.752,
+      "median": 560688.0,
+      "negative_count": 0,
+      "zero_count": 0,
+      "bottom_5_values": [
+        536365.0,
+        536365.0,
+        536365.0,
+        536365.0,
+        536365.0
+      ],
+      "top_5_values": [
+        581587.0,
+        581587.0,
+        581587.0,
+        581587.0,
+        581587.0
+      ]
+    },
+    "StockCode": {
+      "count": 487036,
+      "non_numeric_count": 54873,
+      "min": 10002.0,
+      "max": 90208.0,
+      "mean": 27089.2725,
+      "median": 22560.0,
+      "negative_count": 0,
+      "zero_count": 0,
+      "bottom_5_values": [
+        10002.0,
+        10002.0,
+        10002.0,
+        10002.0,
+        10002.0
+      ],
+      "top_5_values": [
+        90208.0,
+        90208.0,
+        90208.0,
+        90208.0,
+        90208.0
+      ]
+    },
+    "Quantity": {
+      "count": 541909,
+      "non_numeric_count": 0,
+      "min": -80995.0,
+      "max": 80995.0,
+      "mean": 9.5522,
+      "median": 3.0,
+      "negative_count": 10624,
+      "zero_count": 0,
+      "bottom_5_values": [
+        -80995.0,
+        -74215.0,
+        -9600.0,
+        -9600.0,
+        -9360.0
+      ],
+      "top_5_values": [
+        80995.0,
+        74215.0,
+        12540.0,
+        5568.0,
+        4800.0
+      ]
+    },
+    "UnitPrice": {
+      "count": 541909,
+      "non_numeric_count": 0,
+      "min": -11062.06,
+      "max": 38970.0,
+      "mean": 4.6111,
+      "median": 2.08,
+      "negative_count": 2,
+      "zero_count": 2515,
+      "bottom_5_values": [
+        -11062.06,
+        -11062.06,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "top_5_values": [
+        38970.0,
+        17836.46,
+        16888.02,
+        16453.71,
+        13541.33
+      ]
+    },
+    "CustomerID": {
+      "count": 406829,
+      "non_numeric_count": 0,
+      "min": 12346.0,
+      "max": 18287.0,
+      "mean": 15287.6906,
+      "median": 15152.0,
+      "negative_count": 0,
+      "zero_count": 0,
+      "bottom_5_values": [
+        12346.0,
+        12346.0,
+        12347.0,
+        12347.0,
+        12347.0
+      ],
+      "top_5_values": [
+        18287.0,
+        18287.0,
+        18287.0,
+        18287.0,
+        18287.0
+      ]
+    }
+  },
+  "date_summary": {
+    "InvoiceDate": {
+      "non_empty_count": 541909,
+      "per_format_failure_counts": {
+        "%m/%d/%Y %H:%M": 0,
+        "%d/%m/%Y %H:%M": 308950,
+        "%Y-%m-%d %H:%M:%S": 541909,
+        "%Y-%m-%d": 541909,
+        "%m/%d/%Y": 541909,
+        "%d/%m/%Y": 541909,
+        "%Y/%m/%d": 541909,
+        "%m-%d-%Y": 541909,
+        "%d-%m-%Y": 541909
+      },
+      "combined_unparseable_count": 0,
+      "min_parsed_date": "2010-12-01 08:26:00",
+      "max_parsed_date": "2011-12-09 12:50:00"
+    }
+  },
+  "categorical_summary": {
+    "Country": {
+      "distinct_count": 38,
+      "top_10_values": {
+        "United Kingdom": 495478,
+        "Germany": 9495,
+        "France": 8557,
+        "EIRE": 8196,
+        "Spain": 2533,
+        "Netherlands": 2371,
+        "Belgium": 2069,
+        "Switzerland": 2002,
+        "Portugal": 1519,
+        "Australia": 1259
+      },
+      "bottom_10_values": {
+        "Malta": 127,
+        "United Arab Emirates": 68,
+        "European Community": 61,
+        "RSA": 58,
+        "Lebanon": 45,
+        "Lithuania": 35,
+        "Brazil": 32,
+        "Czech Republic": 30,
+        "Bahrain": 19,
+        "Saudi Arabia": 10
+      }
+    }
+  }
+}

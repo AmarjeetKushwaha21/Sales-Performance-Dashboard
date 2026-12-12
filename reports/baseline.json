@@ -1,0 +1,14 @@
+{
+  "source_file": "data.csv",
+  "encoding_used": "ISO-8859-1",
+  "generated_at_utc": "2026-12-10T18:32:36.449591+00:00",
+  "raw_row_count": 541909,
+  "raw_total_sales": "9747747.93",
+  "sales_basis": "computed:Quantity*UnitPrice",
+  "raw_total_quantity": 5176450.0,
+  "detected_columns": {
+    "sales_column": null,
+    "quantity_column": "Quantity",
+    "unit_price_column": "UnitPrice"
+  }
+}
